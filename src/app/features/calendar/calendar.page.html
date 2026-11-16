@@ -1,0 +1,152 @@
+﻿<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Calendar</h1>
+      <p class="subtitle">Your planning period, your rules. <strong>{{ cal.currentPeriod().label }}</strong></p>
+    </div>
+    <div class="header-actions">
+      <button class="btn ghost" (click)="openSettings()">⚙ Settings</button>
+      <button class="btn primary" (click)="openNew()">+ Add entry</button>
+    </div>
+  </header>
+
+  <section class="toolbar card">
+    <div class="nav-group">
+      <button class="btn" (click)="cal.prevPeriod()">← Prev</button>
+      <button class="btn" (click)="cal.resetPeriod()">Current period</button>
+      <button class="btn" (click)="cal.nextPeriod()">Next →</button>
+    </div>
+    <div class="filters">
+      <label>Type
+        <select [(ngModel)]="filterType" (ngModelChange)="filterType.set($event)">
+          <option value="all">All</option>
+          <option *ngFor="let t of types" [value]="t.id">{{t.label}}</option>
+        </select>
+      </label>
+      <span class="muted">{{ days().length }} days in this period</span>
+    </div>
+  </section>
+
+  <section class="calendar-layout">
+    <div class="grid card">
+      <button class="day-cell" *ngFor="let d of days()"
+        [class.today]="isToday(d)" [class.past]="isPast(d)" [class.selected]="selectedDate()===d"
+        (click)="selectedDate.set(d)" (dblclick)="openNew(d)">
+        <div class="day-head">
+          <span class="dow">{{ weekday(d) }}</span>
+          <span class="dom">{{ monthLabel(d) }}</span>
+        </div>
+        <div class="dots">
+          <span class="dot" *ngFor="let e of (entriesByDate().get(d) || []).slice(0,4)" [style.background]="e.color || '#572344'" [title]="e.title"></span>
+          <span class="more" *ngIf="(entriesByDate().get(d) || []).length > 4">+{{(entriesByDate().get(d) || []).length - 4}}</span>
+        </div>
+      </button>
+    </div>
+
+    <aside class="day-panel card">
+      <div class="panel-head">
+        <div>
+          <h2>{{ monthLabel(selectedDate()) }}</h2>
+          <div class="muted">{{ weekday(selectedDate()) }} <span *ngIf="isToday(selectedDate())" class="badge">Today</span></div>
+        </div>
+        <button class="btn small primary" (click)="openNew(selectedDate())">+ Add</button>
+      </div>
+      <div *ngIf="selectedEntries().length === 0" class="empty">No entries for this day. Double‑click a day or use “Add”.</div>
+      <ul class="entry-list">
+        <li *ngFor="let e of selectedEntries()" class="entry" [style.borderLeftColor]="e.color || '#572344'">
+          <div class="entry-main" (click)="openEdit(e)">
+            <div class="entry-title">{{ e.title }}</div>
+            <div class="entry-meta">
+              <span class="pill">{{ e.type }}</span>
+              <span *ngIf="e.allDay">All day</span>
+              <span *ngIf="!e.allDay && e.startTime">{{ e.startTime }}<ng-container *ngIf="e.endTime">–{{e.endTime}}</ng-container></span>
+              <span *ngIf="e.personId" class="linkish">👤 {{ personName(e.personId) }}</span>
+              <span *ngIf="e.outfitId" class="linkish">👗 {{ outfitName(e.outfitId) }}</span>
+            </div>
+          </div>
+          <div class="entry-actions">
+            <button title="Move to previous day" (click)="moveEntry(e,-1)">‹</button>
+            <button title="Move to next day" (click)="moveEntry(e,1)">›</button>
+          </div>
+        </li>
+      </ul>
+      <div class="panel-links" *ngIf="selectedEntries().length">
+        <ng-container *ngFor="let e of selectedEntries()">
+          <a *ngIf="e.personId" [routerLink]="['/people', e.personId]" class="mini-link">Open {{ personName(e.personId) }}</a>
+          <a *ngIf="e.outfitId" routerLink="/wardrobe" class="mini-link">Open wardrobe ({{ outfitName(e.outfitId) }})</a>
+        </ng-container>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Entry form modal -->
+  <div class="modal-backdrop" *ngIf="showForm()" (click)="showForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ editing ? 'Edit entry' : 'New entry' }}</h3>
+      <form (ngSubmit)="saveForm()" class="form-grid">
+        <label>Title *<input [(ngModel)]="form.title" name="title" required></label>
+        <label>Type
+          <select [(ngModel)]="form.type" name="type">
+            <option *ngFor="let t of types" [value]="t.id">{{t.label}}</option>
+          </select>
+        </label>
+        <label>Start date *<input type="date" [(ngModel)]="form.startDate" name="startDate" required></label>
+        <label>End date<input type="date" [(ngModel)]="form.endDate" name="endDate"></label>
+        <label class="row"><input type="checkbox" [(ngModel)]="form.allDay" name="allDay"> All day</label>
+        <label>Start time<input type="time" [(ngModel)]="form.startTime" name="startTime" [disabled]="form.allDay"></label>
+        <label>End time<input type="time" [(ngModel)]="form.endTime" name="endTime" [disabled]="form.allDay"></label>
+        <label>Color<input type="color" [(ngModel)]="form.color" name="color"></label>
+        <label>Recurrence
+          <select [(ngModel)]="form.recurrence" name="recurrence">
+            <option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select>
+        </label>
+        <label>Recur until<input type="date" [(ngModel)]="form.recurrenceUntil" name="recurrenceUntil"></label>
+        <label>Person
+          <select [(ngModel)]="form.personId" name="personId">
+            <option value="">None</option>
+            <option *ngFor="let p of people.people()" [value]="p.id">{{p.firstName}} {{p.lastName}}</option>
+          </select>
+        </label>
+        <label>Outfit
+          <select [(ngModel)]="form.outfitId" name="outfitId">
+            <option value="">None</option>
+            <option *ngFor="let o of wardrobe.outfits()" [value]="o.id">{{o.name}}</option>
+          </select>
+        </label>
+        <label class="full">Description<textarea [(ngModel)]="form.description" name="description" rows="2"></textarea></label>
+        <label class="full">Notes<textarea [(ngModel)]="form.notes" name="notes" rows="2"></textarea></label>
+        <div class="form-actions full">
+          <button type="button" class="btn danger" *ngIf="editing" (click)="deleteEntry(editing!)">Delete</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn" (click)="showForm.set(false)">Cancel</button>
+          <button type="submit" class="btn primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" *ngIf="showSettings()" (click)="showSettings.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Calendar settings</h3>
+      <p class="muted">Define your personal planning period. It can span two conventional months and is independent of actual dates.</p>
+      <form (ngSubmit)="saveSettings()" class="form-grid" *ngIf="settingsForm">
+        <label>Period start day (1–31)<input type="number" min="1" max="31" [(ngModel)]="settingsForm.periodStartDay" name="ps"></label>
+        <label>Period end day (1–31)<input type="number" min="1" max="31" [(ngModel)]="settingsForm.periodEndDay" name="pe"></label>
+        <label>Default view
+          <select [(ngModel)]="settingsForm.defaultView" name="dv"><option value="period">Period</option><option value="week">Week</option><option value="list">List</option></select>
+        </label>
+        <div class="full colors">
+          <div class="muted">Default colors</div>
+          <label *ngFor="let t of types">{{t.label}} <input type="color" [(ngModel)]="settingsForm.defaultColors[t.id]" [name]="'c_'+t.id"></label>
+        </div>
+        <div class="form-actions full">
+          <span class="spacer"></span>
+          <button type="button" class="btn" (click)="showSettings.set(false)">Cancel</button>
+          <button type="submit" class="btn primary">Save settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

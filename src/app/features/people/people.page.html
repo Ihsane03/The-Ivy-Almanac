@@ -1,0 +1,62 @@
+﻿<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>People in My Life</h1>
+      <p class="subtitle">A private relationship journal — remember people, moments, and ideas.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn primary" (click)="openNew()">+ Add person</button>
+    </div>
+  </header>
+
+  <section class="toolbar card">
+    <input class="search" placeholder="Search by name…" [ngModel]="q()" (ngModelChange)="q.set($event)">
+    <label>Relationship
+      <select [ngModel]="relFilter()" (ngModelChange)="relFilter.set($event)">
+        <option value="all">All</option>
+        <option *ngFor="let r of relationships" [value]="r">{{r}}</option>
+      </select>
+    </label>
+    <span class="muted">{{ filtered().length }} people</span>
+  </section>
+
+  <section *ngIf="filtered().length === 0" class="empty card">
+    <h3>No people yet</h3>
+    <p>Add someone important to start tracking birthdays, interactions, and ideas.</p>
+    <button class="btn primary" (click)="openNew()">Add your first person</button>
+  </section>
+
+  <section class="grid" *ngIf="filtered().length">
+    <article class="person card" *ngFor="let p of filtered()" (click)="open(p)">
+      <div class="avatar" [class.placeholder]="!p.photo">
+        <img *ngIf="p.photo" [src]="p.photo" [alt]="p.firstName">
+        <span *ngIf="!p.photo">{{ (p.firstName[0]||'?') + (p.lastName[0]||'') }}</span>
+      </div>
+      <div class="info">
+        <div class="name">{{ p.firstName }} {{ p.lastName }}</div>
+        <div class="meta"><span class="pill">{{ p.relationship }}</span> <span *ngIf="p.birthday">🎂 {{ p.birthday }}</span></div>
+        <div class="last">Last talked: <strong>{{ lastTalked(p) }}</strong></div>
+      </div>
+      <div class="actions">
+        <button class="btn small" (click)="quickInteraction(p, $event)">+ Interaction today</button>
+      </div>
+    </article>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="showForm()" (click)="showForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Add person</h3>
+      <form (ngSubmit)="save()" class="form-grid">
+        <label>First name *<input [(ngModel)]="form.firstName" name="fn" required></label>
+        <label>Last name *<input [(ngModel)]="form.lastName" name="ln" required></label>
+        <label>Relationship
+          <select [(ngModel)]="form.relationship" name="rel"><option *ngFor="let r of relationships" [value]="r">{{r}}</option></select>
+        </label>
+        <label>Birthday<input type="date" [(ngModel)]="form.birthday" name="bday"></label>
+        <label class="full">Photo<input type="file" accept="image/*" (change)="onPhoto($event)"></label>
+        <label class="full">Notes<textarea [(ngModel)]="form.notes" name="notes" rows="3"></textarea></label>
+        <div class="form-actions full"><span class="spacer"></span><button type="button" class="btn" (click)="showForm.set(false)">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+      </form>
+    </div>
+  </div>
+</div>

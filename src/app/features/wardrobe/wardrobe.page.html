@@ -1,0 +1,139 @@
+﻿<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Personal Wardrobe</h1>
+      <p class="subtitle">Organize clothing items and build outfits — outfits are the visual heart of this space.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" (click)="openNewItem()">+ Clothing item</button>
+      <button class="btn primary" (click)="openNewOutfit()">+ Outfit</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button [class.active]="tab==='outfits'" (click)="tab='outfits'">Outfits ({{wardrobe.outfits().length}})</button>
+    <button [class.active]="tab==='items'" (click)="tab='items'">Clothing items ({{wardrobe.items().length}})</button>
+    <button [class.active]="tab==='labels'" (click)="tab='labels'">Labels ({{wardrobe.labels().length}})</button>
+  </nav>
+
+  <section *ngIf="tab==='outfits'" class="stack">
+    <div class="toolbar card">
+      <input class="search" placeholder="Search outfits…" [ngModel]="q()" (ngModelChange)="q.set($event)">
+      <label>Label <select [ngModel]="labelFilter()" (ngModelChange)="labelFilter.set($event)">
+        <option value="all">All</option>
+        <option *ngFor="let l of wardrobe.labels()" [value]="l.id">{{l.name}} ({{l.category}})</option>
+      </select></label>
+      <span class="muted">{{ filteredOutfits().length }} outfits</span>
+    </div>
+    <div *ngIf="filteredOutfits().length===0" class="empty card">
+      <h3>No outfits yet</h3>
+      <p>Create an outfit with a photo, rating, labels, and linked clothing items. Items can be added later.</p>
+      <button class="btn primary" (click)="openNewOutfit()">Add outfit</button>
+    </div>
+    <div class="outfit-grid" *ngIf="filteredOutfits().length">
+      <article class="outfit card" *ngFor="let o of filteredOutfits()" (click)="openEditOutfit(o)">
+        <div class="photo" [class.placeholder]="!o.photo">
+          <img *ngIf="o.photo" [src]="o.photo" [alt]="o.name">
+          <span *ngIf="!o.photo">No photo</span>
+        </div>
+        <div class="body">
+          <div class="title-row"><strong>{{o.name}}</strong></div>
+          <div class="rating" (click)="$event.stopPropagation()">
+            <button *ngFor="let s of [1,2,3,4,5]" class="star" [class.filled]="s<=o.rating" (click)="setRating(o,s)">★</button>
+          </div>
+          <div class="tags"><span class="pill" *ngFor="let lid of o.labelIds">{{labelName(lid)}}</span></div>
+          <div class="muted" *ngIf="o.theme">{{o.theme}}</div>
+          <div class="muted small">{{o.clothingItemIds.length}} linked item(s)</div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section *ngIf="tab==='items'" class="stack">
+    <div class="toolbar card">
+      <label>Type <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+        <option value="all">All</option><option value="top">top</option><option value="bottom">bottom</option><option value="dress">dress</option><option value="outerwear">outerwear</option><option value="shoes">shoes</option><option value="accessory">accessory</option><option value="other">other</option>
+      </select></label>
+      <label>Season <select [ngModel]="seasonFilter()" (ngModelChange)="seasonFilter.set($event)">
+        <option value="all">All</option><option value="spring">spring</option><option value="summer">summer</option><option value="autumn">autumn</option><option value="winter">winter</option>
+      </select></label>
+      <span class="spacer"></span>
+      <button class="btn primary" (click)="openNewItem()">+ Add item</button>
+    </div>
+    <div *ngIf="filteredItems().length===0" class="empty card"><h3>No clothing items</h3><p>Catalogue pieces to link them to outfits, or create outfits first and link items later.</p></div>
+    <div class="item-grid" *ngIf="filteredItems().length">
+      <article class="item card" *ngFor="let i of filteredItems()" (click)="openEditItem(i)">
+        <div class="thumb" [class.placeholder]="!i.photo"><img *ngIf="i.photo" [src]="i.photo" [alt]="i.name"><span *ngIf="!i.photo">{{i.type}}</span></div>
+        <div><strong>{{i.name}}</strong><div class="muted">{{i.type}} · {{i.season}}</div><div class="swatch-row"><span class="swatch" [style.background]="i.mainColor" [title]="i.mainColor"></span><span class="muted">{{i.mainColor}}</span></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section *ngIf="tab==='labels'" class="card">
+    <h3>Custom outfit labels</h3>
+    <p class="muted">Labels are reusable across outfits. Defaults are provided; add, edit, or remove as needed.</p>
+    <form class="inline-form" (ngSubmit)="addLabel()">
+      <input placeholder="Label name" [(ngModel)]="newLabelName" name="lname">
+      <select [(ngModel)]="newLabelCat" name="lcat"><option value="weather">weather</option><option value="style">style</option><option value="occasion">occasion</option><option value="season">season</option><option value="custom">custom</option></select>
+      <button class="btn primary" type="submit">Add label</button>
+    </form>
+    <div class="label-list">
+      <div class="label-row" *ngFor="let l of wardrobe.labels()"><span class="pill">{{l.category}}</span> <strong>{{l.name}}</strong><span class="spacer"></span><button class="btn small danger" (click)="removeLabel(l.id)">Delete</button></div>
+    </div>
+  </section>
+
+  <!-- Outfit modal -->
+  <div class="modal-backdrop" *ngIf="showOutfitForm()" (click)="showOutfitForm.set(false)">
+    <div class="modal large" (click)="$event.stopPropagation()">
+      <h3>{{ editingOutfit ? 'Edit outfit' : 'New outfit' }}</h3>
+      <form (ngSubmit)="saveOutfit()" class="form-grid">
+        <label>Name *<input [(ngModel)]="outfitForm.name" name="on" required></label>
+        <label>Rating (1-5)<input type="number" min="0" max="5" [(ngModel)]="outfitForm.rating" name="or"></label>
+        <label>Theme / style<input [(ngModel)]="outfitForm.theme" name="ot" placeholder="e.g. cozy, business"></label>
+        <label>Weather suitability<input [(ngModel)]="outfitForm.weatherSuitability" name="ow" placeholder="e.g. cold, rainy"></label>
+        <label class="full">Photo (outfit being worn)<input type="file" accept="image/*" (change)="onOutfitPhoto($event)"></label>
+        <div class="full" *ngIf="outfitForm.photo"><img [src]="outfitForm.photo" alt="preview" class="preview"></div>
+        <div class="full">
+          <div class="label">Labels</div>
+          <div class="chips">
+            <button type="button" class="chip" *ngFor="let l of wardrobe.labels()" [class.on]="(outfitForm.labelIds||[]).includes(l.id)" (click)="toggleOutfitLabel(l.id)">{{l.name}}</button>
+          </div>
+        </div>
+        <div class="full">
+          <div class="label">Associated clothing items (optional — can be added later)</div>
+          <div class="chips">
+            <button type="button" class="chip" *ngFor="let i of wardrobe.items()" [class.on]="(outfitForm.clothingItemIds||[]).includes(i.id)" (click)="toggleOutfitItem(i.id)">{{i.name}}</button>
+            <span class="muted" *ngIf="!wardrobe.items().length">No items catalogued yet.</span>
+          </div>
+        </div>
+        <label class="full">Notes<textarea [(ngModel)]="outfitForm.notes" name="onotes" rows="2"></textarea></label>
+        <div class="form-actions full">
+          <button type="button" class="btn danger" *ngIf="editingOutfit" (click)="deleteOutfit(editingOutfit!)">Delete</button>
+          <span class="spacer"></span><button type="button" class="btn" (click)="showOutfitForm.set(false)">Cancel</button><button class="btn primary" type="submit">Save outfit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Item modal -->
+  <div class="modal-backdrop" *ngIf="showItemForm()" (click)="showItemForm.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>{{ editingItem ? 'Edit clothing item' : 'New clothing item' }}</h3>
+      <form (ngSubmit)="saveItem()" class="form-grid">
+        <label>Name *<input [(ngModel)]="itemForm.name" name="in" required></label>
+        <label>Type<select [(ngModel)]="itemForm.type" name="it"><option value="top">top</option><option value="bottom">bottom</option><option value="dress">dress</option><option value="outerwear">outerwear</option><option value="shoes">shoes</option><option value="accessory">accessory</option><option value="other">other</option></select></label>
+        <label>Main color<input type="color" [(ngModel)]="itemForm.mainColor" name="ic"></label>
+        <label>Secondary colors<input [(ngModel)]="itemForm.secondaryColorsText" name="isc" placeholder="comma-separated"></label>
+        <label>Season<select [(ngModel)]="itemForm.season" name="is"><option value="spring">spring</option><option value="summer">summer</option><option value="autumn">autumn</option><option value="winter">winter</option><option value="all">all</option></select></label>
+        <label>Warmth (1-5)<input type="number" min="1" max="5" [(ngModel)]="itemForm.warmthLevel" name="iw"></label>
+        <label class="full">Photo<input type="file" accept="image/*" (change)="onItemPhoto($event)"></label>
+        <div class="full" *ngIf="itemForm.photo"><img [src]="itemForm.photo" alt="preview" class="preview small"></div>
+        <label class="full">Notes<textarea [(ngModel)]="itemForm.notes" name="inotes" rows="2"></textarea></label>
+        <div class="form-actions full">
+          <button type="button" class="btn danger" *ngIf="editingItem" (click)="deleteItem(editingItem!)">Delete</button>
+          <span class="spacer"></span><button type="button" class="btn" (click)="showItemForm.set(false)">Cancel</button><button class="btn primary" type="submit">Save item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
