@@ -1,0 +1,10 @@
+{
+  "description": "Plan custom calendar periods, color-code daily entries, and view linked people or outfits in a romantic, folkloric planner for organized everyday life.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
