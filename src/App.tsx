@@ -1,4 +1,4 @@
-﻿import {useState} from 'react'
+﻿import {useState, useEffect, useMemo} from 'react'
 
 const paths: Record<string,string> = {Calendar:'M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5',People:'M4 21v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3 M17 14a4 4 0 0 1 4 4v3 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 3a4 4 0 0 1 0 8',Wardrobe:'M9 6a3 3 0 1 1 4 3l-1 2 9 6v3H3v-3l9-6',Account:'M20 21a8 8 0 0 0-16 0 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',Settings:'M10 3h4l1 3 3 1 3 3v4l-3 1-1 3-3 3h-4l-1-3-3-1-3-3v-4l3-1 1-3z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',Left:'m15 5-7 7 7 7',Right:'m9 5 7 7-7 7',Filter:'M3 6h18 M6 12h12 M9 18h6',Clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2'}
 function Icon({name}:{name:string}){return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>}
@@ -7,11 +7,18 @@ const kinds=['Social','Errand','Outfit','Personal'] as const
 const colors={Social:'#7F2433',Errand:'#174E64',Outfit:'#356B45',Personal:'#702963'}
 type Kind=typeof kinds[number]
 const entries:{day:number;type:Kind;title:string;time:string;link:string}[]=[]
-const add=(date:Date,n:number)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+n)
+const addDays=(date:Date,n:number)=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+n)
+const toDateStr=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+const fromDateStr=(s:string)=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd)}
 const fmt=(date:Date,options:Intl.DateTimeFormatOptions)=>date.toLocaleDateString('en-US',options)
-const today=new Date()
-const start=new Date(today.getFullYear(),today.getMonth(),1)
+const dayDiff=(a:Date,b:Date)=>Math.round((b.getTime()-a.getTime())/86400000)
 const control='inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-[#d9c5aa] bg-[#fbf5e9] px-3 text-sm hover:bg-[#eddfca]'
+
+const STORAGE_KEY='planner.period.v1'
+function loadPeriod():{start:string,end:string}|null{
+  try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return null;const v=JSON.parse(raw);if(v&&typeof v.start==='string'&&typeof v.end==='string')return v}catch{}return null
+}
+function savePeriod(start:string,end:string){localStorage.setItem(STORAGE_KEY,JSON.stringify({start,end}))}
 
 function Sprig({className=''}:{className?:string}){
   return <svg aria-hidden="true" className={`pointer-events-none shrink-0 ${className}`} width="76" height="42" viewBox="0 0 76 42" fill="none">
@@ -27,13 +34,46 @@ function Sprig({className=''}:{className?:string}){
 }
 
 export default function App(){
-  const [period,setPeriod]=useState(0), [length,setLength]=useState(28), [selected,setSelected]=useState(8), [filter,setFilter]=useState('All types'), [view,setView]=useState('Calendar'), [expanded,setExpanded]=useState(false), [settings,setSettings]=useState(false)
-  const first=add(start,period*length), last=add(first,length-1), date=add(first,selected)
+  const today=new Date()
+  const defaultStart=toDateStr(new Date(today.getFullYear(),today.getMonth(),1))
+  const defaultEnd=toDateStr(new Date(today.getFullYear(),today.getMonth()+1,0))
+  const stored=loadPeriod()
+  const [baseStart,setBaseStart]=useState(stored?.start??defaultStart)
+  const [baseEnd,setBaseEnd]=useState(stored?.end??defaultEnd)
+  const [offset,setOffset]=useState(0)
+  const [selected,setSelected]=useState(0)
+  const [filter,setFilter]=useState('All types')
+  const [view,setView]=useState('Calendar')
+  const [expanded,setExpanded]=useState(false)
+  const [settings,setSettings]=useState(false)
+  const [draftStart,setDraftStart]=useState(baseStart)
+  const [draftEnd,setDraftEnd]=useState(baseEnd)
+  const [error,setError]=useState('')
+
+  const baseStartDate=useMemo(()=>fromDateStr(baseStart),[baseStart])
+  const baseEndDate=useMemo(()=>fromDateStr(baseEnd),[baseEnd])
+  const periodLength=useMemo(()=>Math.max(1,dayDiff(baseStartDate,baseEndDate)+1),[baseStartDate,baseEndDate])
+
+  const first=useMemo(()=>addDays(baseStartDate,offset*periodLength),[baseStartDate,offset,periodLength])
+  const last=useMemo(()=>addDays(baseEndDate,offset*periodLength),[baseEndDate,offset,periodLength])
+  const date=useMemo(()=>addDays(first,selected),[first,selected])
   const lead=(first.getDay()+6)%7
-  const visible=period===0?entries.filter(e=>e.day<length&&(filter==='All types'||e.type===filter)):[]
+  const visible=offset===0?entries.filter(e=>e.day<periodLength&&(filter==='All types'||e.type===filter)):[]
   const detail=visible.filter(e=>e.day===selected)
   const range=`${fmt(first,{month:'long',day:'numeric'})} — ${fmt(last,{month:'long',day:'numeric',year:'numeric'})}`
-  const navigate=(n:number)=>{setPeriod(n);setSelected(n===0?8:0)}
+
+  useEffect(()=>{setSelected(0)},[offset,baseStart,baseEnd])
+
+  const navigate=(n:number)=>setOffset(n)
+  const openSettings=()=>{setDraftStart(baseStart);setDraftEnd(baseEnd);setError('');setSettings(true)}
+  const saveSettings=()=>{
+    if(!draftStart||!draftEnd){setError('Both dates are required.');return}
+    const s=fromDateStr(draftStart), e=fromDateStr(draftEnd)
+    if(isNaN(s.getTime())||isNaN(e.getTime())){setError('Both dates must be valid.');return}
+    if(draftStart>draftEnd){setError('Start date cannot be later than end date.');return}
+    setBaseStart(draftStart);setBaseEnd(draftEnd);setOffset(0);savePeriod(draftStart,draftEnd);setSettings(false);setError('')
+  }
+
   return <div className="min-h-screen lg:flex">
     <main className="min-w-0 flex-1">
       <header className="relative isolate overflow-hidden border-b-[4px] border-double border-[#d5a16c] bg-[#7f2433] px-5 py-10 text-[#f9ecd4] sm:px-10 lg:px-12">
@@ -44,7 +84,7 @@ export default function App(){
         <div className="mb-5 flex items-center gap-3 text-sm font-semibold uppercase tracking-[.24em]"><span className="text-[#f1c38e]">❦</span> The Ivy Almanac</div>
         <h1 className="font-display text-5xl leading-none sm:text-7xl">{view==='Calendar'?'Planning Calendar':view}</h1>
         <p className="mt-4 flex flex-wrap items-center gap-3 font-display text-xl italic"><span className="text-[#f1c38e]">◇</span>{range}<Sprig className="text-[#f1c38e]"/></p>
-        <button aria-label="Period settings" aria-expanded={settings} onClick={()=>setSettings(!settings)} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>
+        <button aria-label="Period settings" aria-expanded={settings} onClick={openSettings} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>
       </header>
       {view==='Calendar'&&<div aria-hidden="true" className="relative h-11 overflow-hidden border-b border-[#d7c4aa] bg-[#f4ebdb] text-[#356b45]">
         <span className="absolute inset-x-0 top-[24px] h-px bg-[#356b45]/60"/>
@@ -53,19 +93,33 @@ export default function App(){
         </div>
       </div>}
       <section className="mx-auto max-w-[1600px] px-4 pb-8 pt-6 sm:px-8 lg:px-10">
-        {settings&&<div className="mb-4 flex flex-wrap items-center gap-3 border border-[#d9c5aa] bg-[#fbf5e9] p-3"><label htmlFor="length">Planning period length</label><select id="length" className={control} value={length} onChange={e=>{setLength(Number(e.target.value));navigate(0)}}>{[14,21,28,35].map(n=><option key={n} value={n}>{n} days</option>)}</select></div>}
+        {settings&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={()=>setSettings(false)}>
+          <div className="w-full max-w-md rounded-sm border border-[#d7c4aa] bg-[#fbf5e9] p-6 shadow-[0_8px_32px_#592e2430]" onClick={e=>e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display text-2xl text-[#412820]">Calendar Settings</h3>
+              <button aria-label="Close settings" onClick={()=>setSettings(false)} className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]">✕</button>
+            </div>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1"><label htmlFor="pstart" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period start date</label><input id="pstart" type="date" className={control} value={draftStart} onChange={e=>setDraftStart(e.target.value)}/></div>
+              <div className="flex flex-col gap-1"><label htmlFor="pend" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period end date</label><input id="pend" type="date" className={control} value={draftEnd} onChange={e=>setDraftEnd(e.target.value)}/></div>
+              {error&&<p className="text-sm text-[#b85c5c]">{error}</p>}
+              <p className="text-xs text-[#684f43]">Choose the first and last day of your personal planning period. The calendar displays only the dates within this range.</p>
+              <div className="flex justify-end gap-2"><button className={control} onClick={()=>setSettings(false)}>Cancel</button><button className={control} onClick={saveSettings}>Save changes</button></div>
+            </div>
+          </div>
+        </div>}
         {view==='Calendar'?<>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2"><button className={control} aria-label="Previous period" onClick={()=>navigate(period-1)}><Icon name="Left"/></button><button className={control} onClick={()=>navigate(0)}>Current period</button><button className={control} aria-label="Next period" onClick={()=>navigate(period+1)}><Icon name="Right"/></button></div>
+            <div className="flex gap-2"><button className={control} aria-label="Previous period" onClick={()=>navigate(offset-1)}><Icon name="Left"/></button><button className={control} onClick={()=>navigate(0)}>Current period</button><button className={control} aria-label="Next period" onClick={()=>navigate(offset+1)}><Icon name="Right"/></button></div>
             <div className="flex items-center gap-2"><Icon name="Filter"/><select aria-label="Filter entry type" className={control} value={filter} onChange={e=>setFilter(e.target.value)}>{['All types',...kinds].map(k=><option key={k}>{k}</option>)}</select></div>
           </div>
           <div className="grid items-start gap-5 min-[1050px]:grid-cols-[minmax(0,1fr)_310px]">
             <div className="min-w-0">
               <div className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
-                <div className="flex items-center justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4] sm:px-5"><h2 className="font-display text-2xl sm:text-3xl">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="flex items-center gap-2"><Sprig key={period} className="hidden text-[#f1c38e] sm:block"/><span className="text-sm">{length}-day period</span></div></div>
+                <div className="flex items-center justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4] sm:px-5"><h2 className="font-display text-2xl sm:text-3xl">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="flex items-center gap-2"><Sprig key={offset} className="hidden text-[#f1c38e] sm:block"/><span className="text-sm">{periodLength}-day period</span></div></div>
                 <div className="grid grid-cols-7 border-b border-[#d7c4aa] bg-[#ede0cb]">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><div className="py-2.5 text-center text-sm font-semibold text-[#684f43]" key={d}>{d}</div>)}</div>
-                <div className="grid grid-cols-7 gap-px bg-[#e0d1bc]">{Array.from({length:Math.ceil((lead+length)/7)*7},(_,i)=>{
-                  const n=i-lead, active=n===selected, inside=n>=0&&n<length, day=add(first,n), dots=visible.filter(e=>e.day===n)
+                <div className="grid grid-cols-7 gap-px bg-[#e0d1bc]">{Array.from({length:Math.ceil((lead+periodLength)/7)*7},(_,i)=>{
+                  const n=i-lead, active=n===selected, inside=n>=0&&n<periodLength, day=addDays(first,n), dots=visible.filter(e=>e.day===n)
                   return inside?<button key={i} aria-label={`${fmt(day,{dateStyle:'full'})}, ${dots.length} entries`} aria-pressed={active} onClick={()=>setSelected(n)} className={`relative flex min-h-[74px] flex-col items-start gap-2 p-1.5 text-left hover:bg-[#f0dfcd] focus-visible:z-10 sm:min-h-[82px] sm:p-2.5 ${active?'bg-[#f1dfd9] ring-1 ring-inset ring-[#7f2433]':'bg-[#fbf6eb]'}`}><span className={`grid size-7 place-items-center rounded-full font-display text-xl ${active?'bg-[#7f2433] text-white':''}`}>{day.getDate()}</span><span className="flex flex-wrap gap-1 px-0.5">{dots.map(e=><span key={e.title} className="size-2 rounded-full" style={{backgroundColor:colors[e.type]}}/>)}</span></button>:<div key={i} aria-hidden="true" className="bg-[#f1e7d7] p-2.5 font-display text-lg text-[#755e50]">{day.getDate()}</div>
                 })}</div>
               </div>
