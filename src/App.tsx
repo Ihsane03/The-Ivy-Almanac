@@ -1,6 +1,7 @@
 ﻿import {useState, useEffect, useMemo} from 'react'
 import {Icon, Ivy, Sprig, control, uid, addDays, toDateStr, fromDateStr, fmt, dayDiff, loadJSON, saveJSON} from './shared'
 import People, {loadPeople, loadPeopleSettings, birthdayOccurrences, type Person} from './people'
+import News from './news'
 import Wardrobe from './wardrobe'
 import Wallet from './wallet'
 import Sport from './sport'
@@ -56,6 +57,8 @@ export default function App(){
   const [view,setView]=useState('Calendar')
   const [expanded,setExpanded]=useState(false)
   const [settings,setSettings]=useState(false)
+  const [peopleSettingsTick,setPeopleSettingsTick]=useState(0)
+  const [wardrobeSettingsTick,setWardrobeSettingsTick]=useState(0)
   const [eventModal,setEventModal]=useState(false)
   const [sectionModal,setSectionModal]=useState(false)
   const [editingEvent,setEditingEvent]=useState<PlanEvent|null>(null)
@@ -191,7 +194,7 @@ export default function App(){
   const sectionNames=sections.map(s=>s.name)
 
   return <div className="min-h-screen lg:flex">
-    <main className="min-w-0 flex-1">
+    <main className="min-w-0 flex-1 pb-20">
     <header className="relative isolate overflow-hidden border-b-[4px] border-double border-[#d5a16c] bg-[#7f2433] px-5 py-4 text-[#f9ecd4] sm:px-8 lg:px-10">
       <div className="pointer-events-none absolute inset-3 -z-10 border border-[#d5a16c]/40"/>
       <Ivy className="pointer-events-none absolute -right-3 -top-5 -z-10 w-40 rotate-180 text-[#d5a16c] opacity-35 sm:w-56"/>
@@ -201,6 +204,8 @@ export default function App(){
       <h1 className="font-display text-3xl leading-none sm:text-4xl">{view==='Calendar'?'Planning Calendar':view}</h1>
       <p className="mt-1 flex flex-wrap items-center gap-3 font-display text-base italic"><span className="text-[#f1c38e]">◇</span>{view==='Calendar'?range:'Personal life management dashboard'}<Sprig className="text-[#f1c38e]"/></p>
         {view==='Calendar'&&<button aria-label="Period settings" aria-expanded={settings} onClick={openSettings} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>}
+        {view==='People'&&<button aria-label="People settings" onClick={()=>setPeopleSettingsTick(t=>t+1)} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>}
+        {view==='Wardrobe'&&<button aria-label="Wardrobe settings" onClick={()=>setWardrobeSettingsTick(t=>t+1)} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>}
       </header>
       {view==='Calendar'&&<div aria-hidden="true" className="relative h-11 overflow-hidden border-b border-[#d7c4aa] bg-[#f4ebdb] text-[#356b45]">
         <span className="absolute inset-x-0 top-[24px] h-px bg-[#356b45]/60"/>
@@ -252,7 +257,7 @@ export default function App(){
                </div>
            </div>
             </div>
-         </>:view==='People'?<People focusPersonId={focusPersonId} onClearFocus={()=>setFocusPersonId(null)}/>:view==='Wardrobe'?<Wardrobe/>:view==='Wallet'?<Wallet/>:view==='Sport'?<Sport/>:view==='Meals'?<Meals/>:<div className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-6"><h2 className="font-display text-3xl">Linked {view.toLowerCase()}</h2><ul className="mt-4 space-y-3">{[...new Set(events.filter(e=>e.sectionId).map(e=>e.title))].map(item=><li key={item} className="border-b border-[#d7c4aa] pb-3">{item}</li>)}</ul></div>}
+         </>:view==='People'?<People focusPersonId={focusPersonId} onClearFocus={()=>setFocusPersonId(null)} settingsRequest={peopleSettingsTick}/>:view==='Wardrobe'?<Wardrobe settingsRequest={wardrobeSettingsTick}/>:view==='Wallet'?<Wallet/>:view==='Sport'?<Sport/>:view==='Meals'?<Meals/>:view==='News'?<News/>:<div className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-6"><h2 className="font-display text-3xl">Linked {view.toLowerCase()}</h2><ul className="mt-4 space-y-3">{[...new Set(events.filter(e=>e.sectionId).map(e=>e.title))].map(item=><li key={item} className="border-b border-[#d7c4aa] pb-3">{item}</li>)}</ul></div>}
         {dayModal&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={()=>setDayModal(false)}>
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-[#d7c4aa] bg-[#fbf5e9] p-6 shadow-[0_8px_32px_#592e2430]" onClick={e=>e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
@@ -270,10 +275,8 @@ export default function App(){
     <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
       </section>
     </main>
-    <nav aria-label="Planner navigation" className={`flex shrink-0 justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-2 text-[#f9ecd4] lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:pt-5 ${expanded?'lg:w-44':'lg:w-24'}`}>
-      <button aria-label={expanded?'Collapse navigation':'Expand navigation'} aria-expanded={expanded} className="mx-auto mb-3 hidden size-11 place-items-center rounded-sm border border-[#a97767] hover:bg-[#7f2433] lg:grid" onClick={()=>setExpanded(!expanded)}><Icon name={expanded?'Right':'Left'}/></button>
-      {['Calendar','People','Wardrobe','Wallet','Sport','Meals'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-14 flex-1 items-center justify-center gap-1 rounded-sm border px-1 py-2 text-sm lg:flex-none ${expanded?'lg:flex-row lg:justify-start lg:gap-3 lg:px-3':''} flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item==='Meals'?'Utensils':item}/>{item}</button>)}
-      <div aria-hidden="true" className="mt-auto hidden pb-4 text-center text-2xl text-[#e9ba86] lg:block"><Sprig className="mx-auto mb-2 w-full max-w-[76px] -rotate-12"/>❦</div>
+    <nav aria-label="Planner navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-2 text-[#f9ecd4]">
+      {['Calendar','People','Wardrobe','Wallet','Sport','Meals','News'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-14 flex-1 items-center justify-center gap-1 rounded-sm border px-1 py-2 text-sm flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item==='Meals'?'Utensils':item==='News'?'Mail':item}/>{item}</button>)}
     </nav>
 
     {eventModal&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={()=>{setEventModal(false);resetEventForm()}}>

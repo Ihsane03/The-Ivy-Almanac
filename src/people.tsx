@@ -390,8 +390,8 @@ export default function People({focusPersonId,onClearFocus}:{focusPersonId?:stri
         <div className={`${field} flex-1`}><label className={label}>Birthday</label><input type="date" className={control} value={pBirthday} onChange={e=>setPBirthday(e.target.value)}/></div>
       </div>
       <div className="flex gap-3">
-        <div className={`${field} flex-1`}><label className={label}>Phone (optional)</label><input className={control} value={pPhone} onChange={e=>setPPhone(e.target.value)} placeholder="Phone"/></div>
-        <div className={`${field} flex-1`}><label className={label}>Email (optional)</label><input className={control} value={pEmail} onChange={e=>setPEmail(e.target.value)} placeholder="Email"/></div>
+        <div className={`${field} flex-1`}><label className={label}>Phone </label><input className={control} value={pPhone} onChange={e=>setPPhone(e.target.value)} placeholder="Phone"/></div>
+        <div className={`${field} flex-1`}><label className={label}>Email </label><input className={control} value={pEmail} onChange={e=>setPEmail(e.target.value)} placeholder="Email"/></div>
       </div>
       <div className={field}><label className={label}>Notes</label><textarea className={`${control} min-h-20`} value={pNotes} onChange={e=>setPNotes(e.target.value)} placeholder="General notes"/></div>
       <div className="flex justify-end gap-2"><button className={control} onClick={()=>{setPersonModal(false);resetPersonForm()}}>Cancel</button><button className={control} onClick={savePerson}>Save person</button></div>
@@ -405,7 +405,7 @@ export default function People({focusPersonId,onClearFocus}:{focusPersonId?:stri
         <div className={`${field} flex-1`}><label className={label}>Date</label><input type="date" className={control} value={iDate} onChange={e=>setIDate(e.target.value)}/></div>
         <div className={`${field} flex-1`}><label className={label}>Type</label><select className={control} value={iType} onChange={e=>setIType(e.target.value as InteractionType)}>{interactionTypes.map(t=><option key={t} value={t}>{t}</option>)}</select></div>
       </div>
-      <div className={field}><label className={label}>Notes (optional)</label><textarea className={`${control} min-h-20`} value={iNotes} onChange={e=>setINotes(e.target.value)}/></div>
+      <div className={field}><label className={label}>Notes</label><textarea className={`${control} min-h-20`} value={iNotes} onChange={e=>setINotes(e.target.value)}/></div>
       <div className="flex justify-end gap-2"><button className={control} onClick={()=>{setInteractionModal(false);setEditingInteraction(null)}}>Cancel</button><button className={control} onClick={saveInteraction}>Save interaction</button></div>
     </div>
   </Modal>}
@@ -416,11 +416,11 @@ export default function People({focusPersonId,onClearFocus}:{focusPersonId?:stri
       <div className={field}><label className={label}>Description</label><textarea className={`${control} min-h-16`} value={gDesc} onChange={e=>setGDesc(e.target.value)}/></div>
       <div className={field}><label className={label}>Image (URL or path)</label><input className={control} value={gImage} onChange={e=>setGImage(e.target.value)} placeholder="https://…"/></div>
       <div className="flex gap-3">
-        <div className={`${field} flex-1`}><label className={label}>Link (optional)</label><input className={control} value={gUrl} onChange={e=>setGUrl(e.target.value)} placeholder="https://…"/></div>
-        <div className={`${field} flex-1`}><label className={label}>Est. price (optional)</label><input className={control} value={gPrice} onChange={e=>setGPrice(e.target.value)} placeholder="0.00"/></div>
+        <div className={`${field} flex-1`}><label className={label}>Link</label><input className={control} value={gUrl} onChange={e=>setGUrl(e.target.value)} placeholder="https://…"/></div>
+        <div className={`${field} flex-1`}><label className={label}>Est. price </label><input className={control} value={gPrice} onChange={e=>setGPrice(e.target.value)} placeholder="0.00"/></div>
       </div>
       <div className={field}><label className={label}>Status</label><select className={control} value={gStatus} onChange={e=>setGStatus(e.target.value as GiftStatus)}>{giftStatuses.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
-      <div className={field}><label className={label}>Notes (optional)</label><textarea className={`${control} min-h-16`} value={gNotes} onChange={e=>setGNotes(e.target.value)}/></div>
+      <div className={field}><label className={label}>Notes</label><textarea className={`${control} min-h-16`} value={gNotes} onChange={e=>setGNotes(e.target.value)}/></div>
       <div className="flex justify-end gap-2"><button className={control} onClick={()=>{setGiftModal(false);setEditingGift(null)}}>Cancel</button><button className={control} onClick={saveGift}>Save gift</button></div>
     </div>
   </Modal>}

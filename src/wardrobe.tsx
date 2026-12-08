@@ -1,4 +1,4 @@
-import {useState, useMemo} from 'react'
+import {useState, useMemo, useEffect} from 'react'
 import {Icon, Ivy, Sprig, control, uid, fmt, fromDateStr, loadJSON, saveJSON} from './shared'
 
 export interface TagCategory{id:string;name:string;displayOrder:number}
@@ -93,7 +93,7 @@ function TagChip({tag,active,onClick}:{tag:OutfitTag;active?:boolean;onClick?:()
   </Comp>
 }
 
-export default function Wardrobe(){
+export default function Wardrobe({ settingsRequest }: { settingsRequest?: number }){
   const today=new Date()
   const [outfits,setOutfits]=useState<Outfit[]>(()=>loadJSON<Outfit[]>(STORAGE_OUTFITS,[]))
   const [categories,setCategories]=useState<TagCategory[]>(()=>loadJSON<TagCategory[]>(STORAGE_CATEGORIES,defaultCategories))
@@ -109,6 +109,7 @@ export default function Wardrobe(){
   const [outfitModal,setOutfitModal]=useState(false)
   const [editingId,setEditingId]=useState<string|null>(null)
   const [tagManager,setTagManager]=useState(false)
+  useEffect(()=>{if(settingsRequest) setTagManager(true)},[settingsRequest])
   const [confirmDelete,setConfirmDelete]=useState<Outfit|null>(null)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
@@ -217,33 +218,19 @@ export default function Wardrobe(){
 
   // ---- Gallery view ----
   return <div className="flex flex-col gap-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="font-display text-3xl text-[#412820]">My Wardrobe</h2><p className="text-sm text-[#684f43]">A visual journal of the looks you love.</p></div>
-      <div className="flex gap-2">
-        <button className={control} onClick={()=>setTagManager(true)}><Icon name="Settings"/> Tags</button>
-        <button className={control} onClick={openNewOutfit}><Icon name="Plus"/> Add outfit</button>
-      </div>
-    </div>
+     <div className="flex flex-wrap items-center justify-between gap-3">
+       <div></div>
+       <div className="flex gap-2">
+       </div>
+     </div>
 
     <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410]">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span>
-          <input className={`${control} w-full pl-10`} placeholder="Search outfits…" value={query} onChange={e=>setQuery(e.target.value)}/>
-        </div>
-        <select className={control} value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">All categories</option>{sortedCategories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <label className="inline-flex items-center gap-2 text-sm text-[#412820]"><input type="checkbox" checked={favOnly} onChange={e=>setFavOnly(e.target.checked)}/><Icon name="Star"/> Favorites</label>
-        <select className={control} value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}>
-          <option value="recent">Recently added</option>
-          <option value="oldest">Oldest added</option>
-          <option value="alpha">Alphabetical</option>
-          <option value="favorites">Favorites first</option>
-        </select>
-      </div>
+       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+       </div>
       {sortedCategories.some(c=>tagsForCategory(c.id).length>0)&&<div className="flex flex-col gap-2 border-t border-[#e6d6bf] pt-3">
         {sortedCategories.map(c=>tagsForCategory(c.id).length>0&&<div key={c.id} className="flex flex-wrap items-center gap-2"><span className="w-24 shrink-0 text-xs font-semibold uppercase tracking-[.1em] text-[#755e50]">{c.name}</span>{tagsForCategory(c.id).map(t=><TagChip key={t.id} tag={t} active={selectedTagIds.includes(t.id)} onClick={()=>toggleTag(t.id)}/>)}</div>)}
       </div>}
-      {activeFilterCount>0&&<div className="flex items-center justify-between border-t border-[#e6d6bf] pt-3"><span className="text-xs text-[#684f43]">{filtered.length} {filtered.length===1?'outfit':'outfits'} · {activeFilterCount} active {activeFilterCount===1?'filter':'filters'}</span><button className="text-xs text-[#7f2433] hover:underline" onClick={clearFilters}>Clear filters</button></div>}
+      <div className="flex items-center justify-between border-t border-[#e6d6bf] pt-3"><span className="text-xs text-[#684f43]">{filtered.length} {filtered.length===1?'outfit':'outfits'} · {activeFilterCount} active {activeFilterCount===1?'filter':'filters'}</span><div className="flex items-center gap-2"><button aria-label="Favorites" onClick={()=>setFavOnly(!favOnly)} className={`grid size-7 place-items-center rounded-full border border-[#d9c5aa] hover:bg-[#f0dfcd] ${favOnly?'text-[#b85c5c]':'text-[#684f43]'}`}><svg width="16" height="16" viewBox="0 0 24 24" fill={favOnly?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>{activeFilterCount>0&&<button className="text-xs text-[#7f2433] hover:underline" onClick={clearFilters}>Clear filters</button>}</div></div>
     </div>
 
     {filtered.length===0
