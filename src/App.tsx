@@ -52,6 +52,7 @@ export default function App(){
   const [baseEnd,setBaseEnd]=useState(stored?.end??defaultEnd)
   const [offset,setOffset]=useState(0)
   const [selected,setSelected]=useState(0)
+  const [dayModal,setDayModal]=useState(false)
   const [view,setView]=useState('Calendar')
   const [expanded,setExpanded]=useState(false)
   const [settings,setSettings]=useState(false)
@@ -214,39 +215,59 @@ export default function App(){
               <h3 className="font-display text-2xl text-[#412820]">Calendar Settings</h3>
               <button aria-label="Close settings" onClick={()=>setSettings(false)} className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]">✕</button>
             </div>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1"><label htmlFor="pstart" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period start date</label><input id="pstart" type="date" className={control} value={draftStart} onChange={e=>setDraftStart(e.target.value)}/></div>
-              <div className="flex flex-col gap-1"><label htmlFor="pend" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period end date</label><input id="pend" type="date" className={control} value={draftEnd} onChange={e=>setDraftEnd(e.target.value)}/></div>
-              {error&&<p className="text-sm text-[#b85c5c]">{error}</p>}
-              <p className="text-xs text-[#684f43]">Choose the first and last day of your personal planning period. The calendar displays only the dates within this range.</p>
-              <div className="flex justify-end gap-2"><button className={control} onClick={()=>setSettings(false)}>Cancel</button><button className={control} onClick={saveSettings}>Save changes</button></div>
-            </div>
+             <div className="flex flex-col gap-3">
+               <div className="flex flex-col gap-1"><label htmlFor="pstart" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period start date</label><input id="pstart" type="date" className={control} value={draftStart} onChange={e=>setDraftStart(e.target.value)}/></div>
+               <div className="flex flex-col gap-1"><label htmlFor="pend" className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Period end date</label><input id="pend" type="date" className={control} value={draftEnd} onChange={e=>setDraftEnd(e.target.value)}/></div>
+               {error&&<p className="text-sm text-[#b85c5c]">{error}</p>}
+               <p className="text-xs text-[#684f43]">Choose the first and last day of your personal planning period. The calendar displays only the dates within this range.</p>
+               <div className="border-t border-[#e0d0b9] pt-3">
+                 <p className="mb-2 text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Sections</p>
+                 <ul className="flex flex-col gap-2">
+                   {sections.map(s=><li key={s.id} className="flex items-center gap-2 rounded-sm border border-[#d7c4aa] bg-[#fffaf1] px-2 py-1">
+                     <input type="color" className="h-7 w-7 cursor-pointer rounded border border-[#d9c5aa]" value={s.color} onChange={e=>{const next=sections.map(x=>x.id===s.id?{...x,color:e.target.value}:x);setSections(next);saveJSON(STORAGE_SECTIONS,next)}}/>
+                     <input className="flex-1 border-none bg-transparent text-sm text-[#412820] focus:outline-none" defaultValue={s.name} onBlur={e=>{const v=e.target.value.trim();if(!v)return;const next=sections.map(x=>x.id===s.id?{...x,name:v}:x);setSections(next);saveJSON(STORAGE_SECTIONS,next)}}/>
+                     <button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>{const next=sections.filter(x=>x.id!==s.id);setSections(next);saveJSON(STORAGE_SECTIONS,next);const evNext=events.filter(e=>e.sectionId!==s.id);setEvents(evNext);saveJSON(STORAGE_EVENTS,evNext)}}><Icon name="Trash"/></button>
+                   </li>)}
+                 </ul>
+                 <div className="mt-2 flex gap-2">
+                   <input className={control} placeholder="New section" value={secName} onChange={e=>setSecName(e.target.value)}/>
+                   <input type="color" className="h-11 w-11 cursor-pointer rounded-sm border border-[#d9c5aa]" value={secColor} onChange={e=>setSecColor(e.target.value)}/>
+                   <button className={control} onClick={()=>{if(!secName.trim())return;const rec={id:uid(),name:secName.trim(),color:secColor};const next=[...sections,rec];setSections(next);saveJSON(STORAGE_SECTIONS,next);setSecName('')}}>Add</button>
+                 </div>
+               </div>
+               <div className="flex justify-end gap-2"><button className={control} onClick={()=>setSettings(false)}>Cancel</button><button className={control} onClick={saveSettings}>Save changes</button></div>
+             </div>
           </div>
         </div>}
         {view==='Calendar'?<>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2"><button className={control} aria-label="Previous period" onClick={()=>navigate(offset-1)}><Icon name="Left"/></button><button className={control} onClick={()=>navigate(0)}>Current period</button><button className={control} aria-label="Next period" onClick={()=>navigate(offset+1)}><Icon name="Right"/></button></div>
-            <div className="flex items-center gap-2"><button className={control} onClick={openNewEvent}><Icon name="Plus"/> Add event</button><button className={control} onClick={openNewSection}><Icon name="Settings"/> Sections</button></div>
-          </div>
-          <div className="grid items-start gap-5 min-[1050px]:grid-cols-[minmax(0,1fr)_310px]">
-            <div className="min-w-0">
-              <div className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
-                <div className="flex items-center justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4] sm:px-5"><h2 className="font-display text-2xl sm:text-3xl">{fmt(first,{month:'long',year:'numeric'})}</h2><div className="flex items-center gap-2"><Sprig key={offset} className="hidden text-[#f1c38e] sm:block"/><span className="text-sm">{periodLength}-day period</span></div></div>
+           <div className="grid items-start gap-5 min-[1050px]:grid-cols-[minmax(0,1fr)_310px]">
+             <div className="min-w-0">
+             <div className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
+                <div className="flex items-center justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4] sm:px-5"><div className="flex items-center gap-2"><button className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]" aria-label="Previous period" onClick={()=>navigate(offset-1)}><Icon name="Left"/></button><h2 className="font-display text-2xl sm:text-3xl">{fmt(first,{month:'long',year:'numeric'})}</h2><button className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]" aria-label="Next period" onClick={()=>navigate(offset+1)}><Icon name="Right"/></button></div><div className="flex items-center gap-2"><Sprig key={offset} className="hidden text-[#f1c38e] sm:block"/><span className="text-sm">{periodLength}-day period</span></div></div>
                 <div className="grid grid-cols-7 border-b border-[#d7c4aa] bg-[#ede0cb]">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><div className="py-2.5 text-center text-sm font-semibold text-[#684f43]" key={d}>{d}</div>)}</div>
                 <div className="grid grid-cols-7 gap-px bg-[#e0d1bc]">{Array.from({length:Math.ceil((lead+periodLength)/7)*7},(_,i)=>{
                   const n=i-lead, active=n===selected, inside=n>=0&&n<periodLength, day=addDays(first,n), dots=visibleOccurrences.filter(o=>o.day===n), bdDots=birthdayDots.filter(b=>b.day===n)
-                  return inside?<button key={i} aria-label={`${fmt(day,{dateStyle:'full'})}, ${dots.length+bdDots.length} entries`} aria-pressed={active} onClick={()=>setSelected(n)} className={`relative flex min-h-[74px] flex-col items-start gap-2 p-1.5 text-left hover:bg-[#f0dfcd] focus-visible:z-10 sm:min-h-[82px] sm:p-2.5 ${active?'bg-[#f1dfd9] ring-1 ring-inset ring-[#7f2433]':'bg-[#fbf6eb]'}`}><span className={`grid size-7 place-items-center rounded-full font-display text-xl ${active?'bg-[#7f2433] text-white':''}`}>{day.getDate()}</span><span className="flex flex-wrap gap-1 px-0.5">{dots.map(o=><span key={o.event.id+o.day} className="size-2 rounded-full" style={{backgroundColor:sectionColor(o.event.sectionId)}}/>)}{bdDots.map(b=><span key={'bd'+b.person.id} className="size-2 rounded-full bg-[#d5a16c]"/>)}</span></button>:<div key={i} aria-hidden="true" className="bg-[#f1e7d7] p-2.5 font-display text-lg text-[#755e50]">{day.getDate()}</div>
+                  return inside?<button key={i} aria-label={`${fmt(day,{dateStyle:'full'})}, ${dots.length+bdDots.length} entries`} aria-pressed={active} onClick={()=>{setSelected(n);setDayModal(true)}} className={`relative flex min-h-[74px] flex-col items-start gap-2 p-1.5 text-left hover:bg-[#f0dfcd] focus-visible:z-10 sm:min-h-[82px] sm:p-2.5 ${active?'bg-[#f1dfd9] ring-1 ring-inset ring-[#7f2433]':'bg-[#fbf6eb]'}`}><span className={`grid size-7 place-items-center rounded-full font-display text-xl ${active?'bg-[#7f2433] text-white':''}`}>{day.getDate()}</span><span className="flex flex-wrap gap-1 px-0.5">{dots.map(o=><span key={o.event.id+o.day} className="size-2 rounded-full" style={{backgroundColor:sectionColor(o.event.sectionId)}}/>)}{bdDots.map(b=><span key={'bd'+b.person.id} className="size-2 rounded-full bg-[#d5a16c]"/>)}</span></button>:<div key={i} aria-hidden="true" className="bg-[#f1e7d7] p-2.5 font-display text-lg text-[#755e50]">{day.getDate()}</div>
                 })}</div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#5d453b]">{sections.map(s=><span className="flex items-center gap-2" key={s.id}><span className="size-2.5 rounded-full" style={{backgroundColor:s.color}}/>{s.name}</span>)}</div>
+               </div>
+           </div>
             </div>
-            <aside aria-label="Selected day details" className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
-              <div className="relative isolate overflow-hidden border-b border-[#d7c4aa] bg-[#ecdfc8] px-5 py-4"><Ivy className="pointer-events-none absolute -right-4 -top-1 -z-10 w-32 rotate-180 text-[#356b45] opacity-60"/><p className="text-sm font-semibold uppercase tracking-[.14em] text-[#7f2433]">{fmt(date,{weekday:'long'})}</p><h2 className="mt-1 font-display text-4xl">{fmt(date,{month:'long',day:'numeric'})}</h2><p className="mt-1 text-sm text-[#684f43]">{detailOccurrences.length} {detailOccurrences.length===1?'entry':'entries'} planned</p><button className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]" aria-label="Add event on this day" onClick={()=>{resetEventForm();setEvDate(toDateStr(date));setEventModal(true)}}><Icon name="Plus"/></button></div>
-              <div className="space-y-3 p-4">{detailOccurrences.length===0&&detailBirthdays.length===0&&<p className="py-4 text-sm text-[#684f43]">No entries for this day.</p>}{detailOccurrences.map(o=><article key={o.event.id+o.day} className="rounded-sm border border-[#e0d0b9] border-l-[3px] bg-[#fffaf1] px-3 py-3" style={{borderLeftColor:sectionColor(o.event.sectionId)}}><p className="text-xs font-bold uppercase tracking-[.12em]" style={{color:sectionColor(o.event.sectionId)}}>{sectionName(o.event.sectionId)}</p><h3 className="mt-1 font-display text-2xl leading-tight">{o.event.title}</h3><p className="mt-2 flex items-center gap-2 text-sm text-[#684f43]"><Icon name="Clock"/>{o.event.allDay?'All day':`${o.event.startTime}${o.event.endTime?` – ${o.event.endTime}`:''}`}{o.event.repeat!=='none'&&<span className="text-xs opacity-70">· repeats {o.event.repeat}{o.event.repeatUntil?` until ${o.event.repeatUntil}`:''}</span>}</p><div className="mt-2 flex gap-2"><button className="text-xs text-[#684f43] hover:underline" onClick={()=>openEditEvent(o.event)}><Icon name="Edit"/> Edit</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>requestDelete(o)}><Icon name="Trash"/> Delete</button></div></article>)}{detailBirthdays.map(b=><button key={'bd'+b.person.id} onClick={()=>openPerson(b.person.id)} className="block w-full rounded-sm border border-[#e0d0b9] border-l-[3px] border-l-[#d5a16c] bg-[#fffaf1] px-3 py-3 text-left hover:bg-[#f7eeda]"><p className="text-xs font-bold uppercase tracking-[.12em] text-[#b07d3a]">Birthday</p><h3 className="mt-1 flex items-center gap-2 font-display text-2xl leading-tight"><Icon name="Cake"/>{b.person.firstName} {b.person.lastName}</h3><p className="mt-1 text-xs text-[#684f43]">Open profile →</p></button>)}</div>
-            </aside>
-          </div>
          </>:view==='People'?<People focusPersonId={focusPersonId} onClearFocus={()=>setFocusPersonId(null)}/>:view==='Wardrobe'?<Wardrobe/>:view==='Wallet'?<Wallet/>:view==='Sport'?<Sport/>:view==='Meals'?<Meals/>:<div className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-6"><h2 className="font-display text-3xl">Linked {view.toLowerCase()}</h2><ul className="mt-4 space-y-3">{[...new Set(events.filter(e=>e.sectionId).map(e=>e.title))].map(item=><li key={item} className="border-b border-[#d7c4aa] pb-3">{item}</li>)}</ul></div>}
-        <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
+        {dayModal&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={()=>setDayModal(false)}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-sm border border-[#d7c4aa] bg-[#fbf5e9] p-6 shadow-[0_8px_32px_#592e2430]" onClick={e=>e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between">
+          <div><p className="text-sm font-semibold uppercase tracking-[.14em] text-[#7f2433]">{fmt(date,{weekday:'long'})}</p><h3 className="font-display text-3xl text-[#412820]">{fmt(date,{month:'long',day:'numeric'})}</h3></div>
+          <button aria-label="Close" onClick={()=>setDayModal(false)} className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]">✕</button>
+        </div>
+        <div className="space-y-3">
+          {detailOccurrences.length===0&&detailBirthdays.length===0&&<p className="py-4 text-sm text-[#684f43]">No entries for this day.</p>}
+          {detailOccurrences.map(o=><article key={o.event.id+o.day} className="rounded-sm border border-[#e0d0b9] border-l-[3px] bg-[#fffaf1] px-3 py-3" style={{borderLeftColor:sectionColor(o.event.sectionId)}}><p className="text-xs font-bold uppercase tracking-[.12em]" style={{color:sectionColor(o.event.sectionId)}}>{sectionName(o.event.sectionId)}</p><h4 className="mt-1 font-display text-2xl leading-tight">{o.event.title}</h4><p className="mt-2 flex items-center gap-2 text-sm text-[#684f43]"><Icon name="Clock"/>{o.event.allDay?'All day':`${o.event.startTime}${o.event.endTime?` – ${o.event.endTime}`:''}`}{o.event.repeat!=='none'&&<span className="text-xs opacity-70">· repeats {o.event.repeat}{o.event.repeatUntil?` until ${o.event.repeatUntil}`:''}</span>}</p><div className="mt-2 flex gap-2"><button className="text-xs text-[#684f43] hover:underline" onClick={()=>{openEditEvent(o.event);setDayModal(false)}}><Icon name="Edit"/> Edit</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>requestDelete(o)}><Icon name="Trash"/> Delete</button></div></article>)}
+          {detailBirthdays.map(b=><button key={'bd'+b.person.id} onClick={()=>{openPerson(b.person.id);setDayModal(false)}} className="block w-full rounded-sm border border-[#e0d0b9] border-l-[3px] border-l-[#d5a16c] bg-[#fffaf1] px-3 py-3 text-left hover:bg-[#f7eeda]"><p className="text-xs font-bold uppercase tracking-[.12em] text-[#b07d3a]">Birthday</p><h4 className="mt-1 flex items-center gap-2 font-display text-2xl leading-tight"><Icon name="Cake"/>{b.person.firstName} {b.person.lastName}</h4><p className="mt-1 text-xs text-[#684f43]">Open profile →</p></button>)}
+        </div>
+        <div className="mt-4 flex justify-end"><button className={control} onClick={()=>{resetEventForm();setEvDate(toDateStr(date));setEventModal(true);setDayModal(false)}}><Icon name="Plus"/> Add event</button></div>
+      </div>
+    </div>}
+    <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
       </section>
     </main>
     <nav aria-label="Planner navigation" className={`flex shrink-0 justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-2 text-[#f9ecd4] lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:pt-5 ${expanded?'lg:w-44':'lg:w-24'}`}>
