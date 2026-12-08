@@ -4,17 +4,18 @@ import People, {loadPeople, loadPeopleSettings, birthdayOccurrences, type Person
 import Wardrobe from './wardrobe'
 import Wallet from './wallet'
 import Sport from './sport'
+import Meals from './meals'
 
 const STORAGE_PERIOD='planner.period.v1'
 const STORAGE_SECTIONS='planner.sections.v1'
 const STORAGE_EVENTS='planner.events.v1'
 
-const defaultSections=[{id:'social',name:'Social',color:'#7F2433'},{id:'errand',name:'Errand',color:'#174E64'},{id:'outfit',name:'Outfit',color:'#356B45'},{id:'personal',name:'Personal',color:'#702963'}]
+const defaultSections=[{id:'relax',name:'Relax',color:'#7F2433'},{id:'work',name:'Work',color:'#174E64'},{id:'poly',name:'Poly',color:'#356B45'},{id:'islamic',name:'Islamic events',color:'#702963'},{id:'bills',name:'Bills',color:'#b07d3a'},{id:'exam',name:'Exam',color:'#66023c'}]
 const repeatOptions=['none','daily','weekly','monthly','yearly'] as const
 type Repeat=typeof repeatOptions[number]
 
 interface Section{id:string;name:string;color:string}
-interface PlanEvent{id:string;title:string;startDate:string;startTime:string;repeat:Repeat;repeatUntil:string|null;sectionId:string;exceptions?:string[]}
+interface PlanEvent{id:string;title:string;startDate:string;startTime:string;endTime:string;allDay:boolean;repeat:Repeat;repeatUntil:string|null;sectionId:string;exceptions?:string[];location:string;link:string;invitees:string}
 
 function loadPeriod():{start:string,end:string}|null{const v=loadJSON<{start:string,end:string}|null>(STORAGE_PERIOD,null);if(v&&typeof v.start==='string'&&typeof v.end==='string')return v;return null}
 
@@ -68,9 +69,15 @@ export default function App(){
   const [evTitle,setEvTitle]=useState('')
   const [evDate,setEvDate]=useState(toDateStr(today))
   const [evTime,setEvTime]=useState('09:00')
+  const [evEndTime,setEvEndTime]=useState('10:00')
+  const [evAllDay,setEvAllDay]=useState(false)
   const [evRepeat,setEvRepeat]=useState<Repeat>('none')
   const [evUntil,setEvUntil]=useState('')
   const [evSection,setEvSection]=useState(sections[0]?.id??'')
+  const [evLocation,setEvLocation]=useState('')
+  const [evLink,setEvLink]=useState('')
+  const [evInvitees,setEvInvitees]=useState('')
+  const [evMore,setEvMore]=useState(false)
   // section form
   const [secName,setSecName]=useState('')
   const [secColor,setSecColor]=useState('#7F2433')
@@ -131,15 +138,15 @@ export default function App(){
 
   // event CRUD
   const resetEventForm=()=>{
-    setEvTitle('');setEvDate(toDateStr(today));setEvTime('09:00');setEvRepeat('none');setEvUntil('');setEvSection(sections[0]?.id??'');setEditingEvent(null)
+    setEvTitle('');setEvDate(toDateStr(today));setEvTime('09:00');setEvEndTime('10:00');setEvAllDay(false);setEvRepeat('none');setEvUntil('');setEvSection(sections[0]?.id??'');setEvLocation('');setEvLink('');setEvInvitees('');setEvMore(false);setEditingEvent(null)
   }
   const openNewEvent=()=>{resetEventForm();setEventModal(true)}
   const openEditEvent=(ev:PlanEvent)=>{
-    setEditingEvent(ev);setEvTitle(ev.title);setEvDate(ev.startDate);setEvTime(ev.startTime);setEvRepeat(ev.repeat);setEvUntil(ev.repeatUntil??'');setEvSection(ev.sectionId);setEventModal(true)
+    setEditingEvent(ev);setEvTitle(ev.title);setEvDate(ev.startDate);setEvTime(ev.startTime);setEvEndTime(ev.endTime||'10:00');setEvAllDay(ev.allDay);setEvRepeat(ev.repeat);setEvUntil(ev.repeatUntil??'');setEvSection(ev.sectionId);setEvLocation(ev.location||'');setEvLink(ev.link||'');setEvInvitees(ev.invitees||'');setEvMore(!!(ev.location||ev.link||ev.invitees));setEventModal(true)
   }
   const saveEvent=()=>{
     if(!evTitle.trim()){return}
-    const rec:PlanEvent={id:editingEvent?.id??uid(),title:evTitle.trim(),startDate:evDate,startTime:evTime,repeat:evRepeat,repeatUntil:evUntil||null,sectionId:evSection,exceptions:editingEvent?.exceptions??[]}
+    const rec:PlanEvent={id:editingEvent?.id??uid(),title:evTitle.trim(),startDate:evDate,startTime:evAllDay?'':evTime,endTime:evAllDay?'':evEndTime,allDay:evAllDay,repeat:evRepeat,repeatUntil:evUntil||null,sectionId:evSection,exceptions:editingEvent?.exceptions??[],location:evLocation.trim(),link:evLink.trim(),invitees:evInvitees.trim()}
     if(editingEvent){setEvents(prev=>prev.map(e=>e.id===editingEvent.id?rec:e))}
     else{setEvents(prev=>[...prev,rec])}
     saveJSON(STORAGE_EVENTS,editingEvent?events.map(e=>e.id===editingEvent.id?rec:e):[...events,rec])
@@ -184,14 +191,14 @@ export default function App(){
 
   return <div className="min-h-screen lg:flex">
     <main className="min-w-0 flex-1">
-      <header className="relative isolate overflow-hidden border-b-[4px] border-double border-[#d5a16c] bg-[#7f2433] px-5 py-10 text-[#f9ecd4] sm:px-10 lg:px-12">
-        <div className="pointer-events-none absolute inset-3 -z-10 border border-[#d5a16c]/40"/>
-        <Ivy className="pointer-events-none absolute -right-3 -top-5 -z-10 w-64 rotate-180 text-[#d5a16c] opacity-35 sm:w-96"/>
-        <Sprig className="absolute -bottom-7 right-1 -z-10 hidden h-auto w-60 -rotate-12 text-[#d5a16c] opacity-40 sm:block"/>
-        <Sprig className="absolute bottom-3 right-36 -z-10 hidden h-auto w-44 rotate-[145deg] text-[#d5a16c] opacity-30 lg:block"/>
-        <div className="mb-5 flex items-center gap-3 text-sm font-semibold uppercase tracking-[.24em]"><span className="text-[#f1c38e]">❦</span> The Ivy Almanac</div>
-        <h1 className="font-display text-5xl leading-none sm:text-7xl">{view==='Calendar'?'Planning Calendar':view}</h1>
-        <p className="mt-4 flex flex-wrap items-center gap-3 font-display text-xl italic"><span className="text-[#f1c38e]">◇</span>{view==='Calendar'?range:'Personal life management dashboard'}<Sprig className="text-[#f1c38e]"/></p>
+    <header className="relative isolate overflow-hidden border-b-[4px] border-double border-[#d5a16c] bg-[#7f2433] px-5 py-4 text-[#f9ecd4] sm:px-8 lg:px-10">
+      <div className="pointer-events-none absolute inset-3 -z-10 border border-[#d5a16c]/40"/>
+      <Ivy className="pointer-events-none absolute -right-3 -top-5 -z-10 w-40 rotate-180 text-[#d5a16c] opacity-35 sm:w-56"/>
+      <Sprig className="absolute -bottom-4 right-1 -z-10 hidden h-auto w-36 -rotate-12 text-[#d5a16c] opacity-40 sm:block"/>
+      <Sprig className="absolute bottom-1 right-28 -z-10 hidden h-auto w-28 rotate-[145deg] text-[#d5a16c] opacity-30 lg:block"/>
+      <div className="mb-2 flex items-center gap-3 text-xs font-semibold uppercase tracking-[.24em]"><span className="text-[#f1c38e]">❦</span> The Ivy Almanac</div>
+      <h1 className="font-display text-3xl leading-none sm:text-4xl">{view==='Calendar'?'Planning Calendar':view}</h1>
+      <p className="mt-1 flex flex-wrap items-center gap-3 font-display text-base italic"><span className="text-[#f1c38e]">◇</span>{view==='Calendar'?range:'Personal life management dashboard'}<Sprig className="text-[#f1c38e]"/></p>
         {view==='Calendar'&&<button aria-label="Period settings" aria-expanded={settings} onClick={openSettings} className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] hover:bg-[#66023c] sm:right-8"><Icon name="Settings"/></button>}
       </header>
       {view==='Calendar'&&<div aria-hidden="true" className="relative h-11 overflow-hidden border-b border-[#d7c4aa] bg-[#f4ebdb] text-[#356b45]">
@@ -234,17 +241,17 @@ export default function App(){
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#5d453b]">{sections.map(s=><span className="flex items-center gap-2" key={s.id}><span className="size-2.5 rounded-full" style={{backgroundColor:s.color}}/>{s.name}</span>)}</div>
             </div>
             <aside aria-label="Selected day details" className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
-              <div className="relative isolate overflow-hidden border-b border-[#d7c4aa] bg-[#ecdfc8] px-5 py-4"><Ivy className="pointer-events-none absolute -right-4 -top-1 -z-10 w-32 rotate-180 text-[#356b45] opacity-60"/><p className="text-sm font-semibold uppercase tracking-[.14em] text-[#7f2433]">{fmt(date,{weekday:'long'})}</p><h2 className="mt-1 font-display text-4xl">{fmt(date,{month:'long',day:'numeric'})}</h2><p className="mt-1 text-sm text-[#684f43]">{detailOccurrences.length} {detailOccurrences.length===1?'entry':'entries'} planned</p></div>
-              <div className="space-y-3 p-4">{detailOccurrences.length===0&&detailBirthdays.length===0&&<p className="py-4 text-sm text-[#684f43]">No entries for this day.</p>}{detailOccurrences.map(o=><article key={o.event.id+o.day} className="rounded-sm border border-[#e0d0b9] border-l-[3px] bg-[#fffaf1] px-3 py-3" style={{borderLeftColor:sectionColor(o.event.sectionId)}}><p className="text-xs font-bold uppercase tracking-[.12em]" style={{color:sectionColor(o.event.sectionId)}}>{sectionName(o.event.sectionId)}</p><h3 className="mt-1 font-display text-2xl leading-tight">{o.event.title}</h3><p className="mt-2 flex items-center gap-2 text-sm text-[#684f43]"><Icon name="Clock"/>{o.event.startTime}{o.event.repeat!=='none'&&<span className="text-xs opacity-70">· repeats {o.event.repeat}{o.event.repeatUntil?` until ${o.event.repeatUntil}`:''}</span>}</p><div className="mt-2 flex gap-2"><button className="text-xs text-[#684f43] hover:underline" onClick={()=>openEditEvent(o.event)}><Icon name="Edit"/> Edit</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>requestDelete(o)}><Icon name="Trash"/> Delete</button></div></article>)}{detailBirthdays.map(b=><button key={'bd'+b.person.id} onClick={()=>openPerson(b.person.id)} className="block w-full rounded-sm border border-[#e0d0b9] border-l-[3px] border-l-[#d5a16c] bg-[#fffaf1] px-3 py-3 text-left hover:bg-[#f7eeda]"><p className="text-xs font-bold uppercase tracking-[.12em] text-[#b07d3a]">Birthday</p><h3 className="mt-1 flex items-center gap-2 font-display text-2xl leading-tight"><Icon name="Cake"/>{b.person.firstName} {b.person.lastName}</h3><p className="mt-1 text-xs text-[#684f43]">Open profile →</p></button>)}</div>
+              <div className="relative isolate overflow-hidden border-b border-[#d7c4aa] bg-[#ecdfc8] px-5 py-4"><Ivy className="pointer-events-none absolute -right-4 -top-1 -z-10 w-32 rotate-180 text-[#356b45] opacity-60"/><p className="text-sm font-semibold uppercase tracking-[.14em] text-[#7f2433]">{fmt(date,{weekday:'long'})}</p><h2 className="mt-1 font-display text-4xl">{fmt(date,{month:'long',day:'numeric'})}</h2><p className="mt-1 text-sm text-[#684f43]">{detailOccurrences.length} {detailOccurrences.length===1?'entry':'entries'} planned</p><button className="absolute right-3 top-3 grid size-9 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]" aria-label="Add event on this day" onClick={()=>{resetEventForm();setEvDate(toDateStr(date));setEventModal(true)}}><Icon name="Plus"/></button></div>
+              <div className="space-y-3 p-4">{detailOccurrences.length===0&&detailBirthdays.length===0&&<p className="py-4 text-sm text-[#684f43]">No entries for this day.</p>}{detailOccurrences.map(o=><article key={o.event.id+o.day} className="rounded-sm border border-[#e0d0b9] border-l-[3px] bg-[#fffaf1] px-3 py-3" style={{borderLeftColor:sectionColor(o.event.sectionId)}}><p className="text-xs font-bold uppercase tracking-[.12em]" style={{color:sectionColor(o.event.sectionId)}}>{sectionName(o.event.sectionId)}</p><h3 className="mt-1 font-display text-2xl leading-tight">{o.event.title}</h3><p className="mt-2 flex items-center gap-2 text-sm text-[#684f43]"><Icon name="Clock"/>{o.event.allDay?'All day':`${o.event.startTime}${o.event.endTime?` – ${o.event.endTime}`:''}`}{o.event.repeat!=='none'&&<span className="text-xs opacity-70">· repeats {o.event.repeat}{o.event.repeatUntil?` until ${o.event.repeatUntil}`:''}</span>}</p><div className="mt-2 flex gap-2"><button className="text-xs text-[#684f43] hover:underline" onClick={()=>openEditEvent(o.event)}><Icon name="Edit"/> Edit</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>requestDelete(o)}><Icon name="Trash"/> Delete</button></div></article>)}{detailBirthdays.map(b=><button key={'bd'+b.person.id} onClick={()=>openPerson(b.person.id)} className="block w-full rounded-sm border border-[#e0d0b9] border-l-[3px] border-l-[#d5a16c] bg-[#fffaf1] px-3 py-3 text-left hover:bg-[#f7eeda]"><p className="text-xs font-bold uppercase tracking-[.12em] text-[#b07d3a]">Birthday</p><h3 className="mt-1 flex items-center gap-2 font-display text-2xl leading-tight"><Icon name="Cake"/>{b.person.firstName} {b.person.lastName}</h3><p className="mt-1 text-xs text-[#684f43]">Open profile →</p></button>)}</div>
             </aside>
           </div>
-        </>:view==='People'?<People focusPersonId={focusPersonId} onClearFocus={()=>setFocusPersonId(null)}/>:view==='Wardrobe'?<Wardrobe/>:view==='Wallet'?<Wallet/>:view==='Sport'?<Sport/>:<div className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-6"><h2 className="font-display text-3xl">{view==='Account'?'Planner preferences':`Linked ${view.toLowerCase()}`}</h2>{view==='Account'?<><p className="my-3">This planner is a preview. Settings reset when you reload.</p><button className={control} onClick={()=>setSettings(!settings)}>Period settings</button></>:<ul className="mt-4 space-y-3">{[...new Set(events.filter(e=>e.sectionId).map(e=>e.title))].map(item=><li key={item} className="border-b border-[#d7c4aa] pb-3">{item}</li>)}</ul>}</div>}
+         </>:view==='People'?<People focusPersonId={focusPersonId} onClearFocus={()=>setFocusPersonId(null)}/>:view==='Wardrobe'?<Wardrobe/>:view==='Wallet'?<Wallet/>:view==='Sport'?<Sport/>:view==='Meals'?<Meals/>:<div className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-6"><h2 className="font-display text-3xl">Linked {view.toLowerCase()}</h2><ul className="mt-4 space-y-3">{[...new Set(events.filter(e=>e.sectionId).map(e=>e.title))].map(item=><li key={item} className="border-b border-[#d7c4aa] pb-3">{item}</li>)}</ul></div>}
         <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
       </section>
     </main>
     <nav aria-label="Planner navigation" className={`flex shrink-0 justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-2 text-[#f9ecd4] lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:pt-5 ${expanded?'lg:w-44':'lg:w-24'}`}>
       <button aria-label={expanded?'Collapse navigation':'Expand navigation'} aria-expanded={expanded} className="mx-auto mb-3 hidden size-11 place-items-center rounded-sm border border-[#a97767] hover:bg-[#7f2433] lg:grid" onClick={()=>setExpanded(!expanded)}><Icon name={expanded?'Right':'Left'}/></button>
-      {['Calendar','People','Wardrobe','Wallet','Sport','Account'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-14 flex-1 items-center justify-center gap-1 rounded-sm border px-1 py-2 text-sm lg:flex-none ${expanded?'lg:flex-row lg:justify-start lg:gap-3 lg:px-3':''} flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item}/>{item}</button>)}
+      {['Calendar','People','Wardrobe','Wallet','Sport','Meals'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-14 flex-1 items-center justify-center gap-1 rounded-sm border px-1 py-2 text-sm lg:flex-none ${expanded?'lg:flex-row lg:justify-start lg:gap-3 lg:px-3':''} flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item==='Meals'?'Utensils':item}/>{item}</button>)}
       <div aria-hidden="true" className="mt-auto hidden pb-4 text-center text-2xl text-[#e9ba86] lg:block"><Sprig className="mx-auto mb-2 w-full max-w-[76px] -rotate-12"/>❦</div>
     </nav>
 
@@ -256,14 +263,25 @@ export default function App(){
         </div>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Title</label><input className={control} value={evTitle} onChange={e=>setEvTitle(e.target.value)} placeholder="Event title"/></div>
-          <div className="flex gap-3">
-            <div className="flex flex-1 flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Start date</label><input type="date" className={control} value={evDate} onChange={e=>setEvDate(e.target.value)}/></div>
-            <div className="flex flex-1 flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Start time</label><input type="time" className={control} value={evTime} onChange={e=>setEvTime(e.target.value)}/></div>
-          </div>
+           <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Start date</label><input type="date" className={control} value={evDate} onChange={e=>setEvDate(e.target.value)}/></div>
+           <div className="flex items-center gap-2 text-sm"><label className="flex items-center gap-2 text-[#412820]"><input type="checkbox" checked={evAllDay} onChange={e=>setEvAllDay(e.target.checked)}/> All day</label></div>
+           {!evAllDay&&<div className="flex gap-3">
+             <div className="flex flex-1 flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Start time</label><input type="time" className={control} value={evTime} onChange={e=>setEvTime(e.target.value)}/></div>
+             <div className="flex flex-1 flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">End time</label><input type="time" className={control} value={evEndTime} onChange={e=>setEvEndTime(e.target.value)}/></div>
+           </div>}
           <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Repeat</label><select className={control} value={evRepeat} onChange={e=>setEvRepeat(e.target.value as Repeat)}>{repeatOptions.map(r=><option key={r} value={r}>{r==='none'?'No repeat':`Every ${{daily:'day',weekly:'week',monthly:'month',yearly:'year'}[r]}`}</option>)}</select></div>
           {evRepeat!=='none'&&<div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Repeat until</label><input type="date" className={control} value={evUntil} onChange={e=>setEvUntil(e.target.value)}/></div>}
           <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Section</label><select className={control} value={evSection} onChange={e=>setEvSection(e.target.value)}>{sections.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-          <div className="flex justify-end gap-2"><button className={control} onClick={()=>{setEventModal(false);resetEventForm()}}>Cancel</button><button className={control} onClick={saveEvent}>Save event</button></div>
+           <div className="flex flex-col gap-1">
+             <button type="button" className="flex items-center gap-2 text-sm text-[#7f2433] hover:underline" onClick={()=>setEvMore(m=>!m)}><Icon name={evMore?'Left':'Right'}/> {evMore?'Hide':'More details'} </button>
+             {evMore&&<>
+               <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Location </label><input className={control} value={evLocation} onChange={e=>setEvLocation(e.target.value)} placeholder="Location"/></div>
+               <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Link </label><input className={control} value={evLink} onChange={e=>setEvLink(e.target.value)} placeholder="https://…"/></div>
+               <div className="flex flex-col gap-1"><label className="text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]">Invitees </label><input className={control} value={evInvitees} onChange={e=>setEvInvitees(e.target.value)} placeholder="Names or emails (comma separated)"/></div>
+               <p className="text-xs text-[#755e50]">Invitees are stored for now; sending calendar invites will be added later.</p>
+             </>}
+           </div>
+           <div className="flex justify-end gap-2"><button className={control} onClick={()=>{setEventModal(false);resetEventForm()}}>Cancel</button><button className={control} onClick={saveEvent}>Save event</button></div>
         </div>
       </div>
     </div>}

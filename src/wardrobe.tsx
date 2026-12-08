@@ -284,17 +284,17 @@ export default function Wardrobe(){
           <input type="file" accept="image/*" onChange={e=>onMainFile(e.target.files)} className="text-xs"/>
         </div>
         <div className="flex flex-col gap-3">
-          <div className={field}><label className={label}>Outfit name (optional)</label><input className={control} value={oName} onChange={e=>setOName(e.target.value)} placeholder="e.g. Rainy day look"/></div>
+          <div className={field}><label className={label}>Outfit name </label><input className={control} value={oName} onChange={e=>setOName(e.target.value)} placeholder="e.g. Rainy day look"/></div>
           <div className={field}><label className={label}>Description / notes</label><textarea className={`${control} min-h-20`} value={oDesc} onChange={e=>setODesc(e.target.value)} placeholder="Personal notes about this look"/></div>
           <div className="flex gap-3">
-            <div className={`${field} flex-1`}><label className={label}>Season (optional)</label><select className={control} value={oSeason} onChange={e=>setOSeason(e.target.value)}>{seasons.map(s=><option key={s} value={s}>{s||'—'}</option>)}</select></div>
+            <div className={`${field} flex-1`}><label className={label}>Season </label><select className={control} value={oSeason} onChange={e=>setOSeason(e.target.value)}>{seasons.map(s=><option key={s} value={s}>{s||'—'}</option>)}</select></div>
             <label className="flex items-end gap-2 pb-2 text-sm text-[#412820]"><input type="checkbox" checked={oFav} onChange={e=>setOFav(e.target.checked)}/><Icon name="Star"/> Favorite</label>
           </div>
         </div>
       </div>
 
       <div className={field}>
-        <label className={label}>Additional pictures (optional)</label>
+        <label className={label}>Additional pictures </label>
         <input type="file" accept="image/*" multiple onChange={e=>onExtraFiles(e.target.files)} className="text-xs"/>
         {oExtra.length>0&&<div className="mt-1 flex flex-wrap gap-2">{oExtra.map(img=><div key={img.id} className="relative"><img src={img.imageUrl} alt="" className="h-20 w-20 rounded-sm border border-[#d7c4aa] object-cover"/><button onClick={()=>setOExtra(prev=>prev.filter(x=>x.id!==img.id))} className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-[#7f2433] text-xs text-white">✕</button></div>)}</div>}
       </div>
