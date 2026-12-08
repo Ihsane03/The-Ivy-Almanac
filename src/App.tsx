@@ -194,7 +194,7 @@ export default function App(){
   const sectionNames=sections.map(s=>s.name)
 
   return <div className="min-h-screen lg:flex">
-    <main className="min-w-0 flex-1 pb-20">
+    <main className="min-w-0 flex-1 pb-14">
     <header className="relative isolate overflow-hidden border-b-[4px] border-double border-[#d5a16c] bg-[#7f2433] px-5 py-4 text-[#f9ecd4] sm:px-8 lg:px-10">
       <div className="pointer-events-none absolute inset-3 -z-10 border border-[#d5a16c]/40"/>
       <Ivy className="pointer-events-none absolute -right-3 -top-5 -z-10 w-40 rotate-180 text-[#d5a16c] opacity-35 sm:w-56"/>
@@ -275,8 +275,8 @@ export default function App(){
     <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
       </section>
     </main>
-    <nav aria-label="Planner navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-2 text-[#f9ecd4]">
-      {['Calendar','People','Wardrobe','Wallet','Sport','Meals','News'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-14 flex-1 items-center justify-center gap-1 rounded-sm border px-1 py-2 text-sm flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item==='Meals'?'Utensils':item==='News'?'Mail':item}/>{item}</button>)}
+    <nav aria-label="Planner navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-1 text-[#f9ecd4]">
+      {['Calendar','People','Wardrobe','Wallet','Sport','Meals','News'].map(item=><button key={item} aria-current={view===item?'page':undefined} className={`flex min-h-10 flex-1 items-center justify-center gap-0.5 rounded-sm border px-0.5 py-1 text-[10px] flex-col ${view===item?'border-[#d5a16c] bg-[#7f2433]':'border-transparent hover:bg-[#702963]'}`} onClick={()=>setView(item)}><Icon name={item==='Sport'?'Dumbbell':item==='Meals'?'Utensils':item==='News'?'Mail':item}/>{item}</button>)}
     </nav>
 
     {eventModal&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={()=>{setEventModal(false);resetEventForm()}}>
