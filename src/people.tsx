@@ -86,7 +86,7 @@ function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:
 const field='flex flex-col gap-1'
 const label='text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]'
 
-export default function People({focusPersonId,onClearFocus}:{focusPersonId?:string|null;onClearFocus?:()=>void}){
+export default function People({focusPersonId,onClearFocus,settingsRequest}:{focusPersonId?:string|null;onClearFocus?:()=>void;settingsRequest?:number}){
   const today=new Date()
   const [people,setPeople]=useState<Person[]>(()=>loadPeople())
   const [types,setTypes]=useState<RelationshipType[]>(()=>loadJSON<RelationshipType[]>(STORAGE_TYPES,defaultTypes))
@@ -109,6 +109,7 @@ export default function People({focusPersonId,onClearFocus}:{focusPersonId?:stri
   const [giftModal,setGiftModal]=useState(false)
   const [editingGift,setEditingGift]=useState<GiftIdea|null>(null)
   const [settingsOpen,setSettingsOpen]=useState(false)
+  useEffect(()=>{if(settingsRequest) setSettingsOpen(true)},[settingsRequest])
   const [typesOpen,setTypesOpen]=useState(false)
   const [confirmDelete,setConfirmDelete]=useState<Person|null>(null)
 
