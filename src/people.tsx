@@ -305,41 +305,24 @@ export default function People({focusPersonId,onClearFocus,settingsRequest}:{foc
 
   // ---- Dashboard view ----
   return <div className="flex flex-col gap-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="font-display text-3xl text-[#412820]">People in My Life</h2><p className="text-sm text-[#684f43]">A personal journal of the people who matter.</p></div>
-      <div className="flex gap-2">
-        <button className={control} onClick={()=>setSettingsOpen(true)}><Icon name="Settings"/> Settings</button>
-        <button className={control} onClick={openNewPerson}><Icon name="Plus"/> Add person</button>
-      </div>
-    </div>
+     <div className="flex flex-wrap items-center justify-between gap-3">
+       <div></div>
+       <div className="flex gap-2">
+       </div>
+     </div>
 
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {summary.map(s=><div key={s.label} className="rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410]">
-        <div className="flex items-center gap-2 text-[#7f2433]"><Icon name={s.icon}/><span className="font-display text-3xl leading-none">{s.value}</span></div>
-        <p className="mt-2 text-xs font-semibold uppercase tracking-[.1em] text-[#684f43]">{s.label}</p>
-      </div>)}
-    </div>
-
-    <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410] sm:flex-row sm:items-center">
+     <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410] sm:flex-row sm:items-center">
       <div className="relative flex-1">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span>
         <input className={`${control} w-full pl-10`} placeholder="Search by name…" value={query} onChange={e=>setQuery(e.target.value)}/>
       </div>
-      <select className={control} value={relFilter} onChange={e=>setRelFilter(e.target.value)}><option value="all">All relationships</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
-      <select className={control} value={mode} onChange={e=>setMode(e.target.value as typeof mode)}>
+       <select className={control} value={mode} onChange={e=>setMode(e.target.value as typeof mode)}>
         <option value="all">Everyone</option>
         <option value="birthdays">Upcoming birthdays</option>
         <option value="no-interaction">No interactions</option>
         <option value="not-seen">Not seen in {settings.recentThresholdDays} days</option>
-      </select>
-      <select className={control} value={sortBy} onChange={e=>setSortBy(e.target.value as typeof sortBy)}>
-        <option value="alpha">Name A–Z</option>
-        <option value="birthday">Upcoming birthday</option>
-        <option value="recent">Most recent interaction</option>
-        <option value="longest">Longest since interaction</option>
-        <option value="added">Recently added</option>
-      </select>
-    </div>
+       </select>
+     </div>
 
     {filtered.length===0
       ? <div className="rounded-sm border border-dashed border-[#d7c4aa] bg-[#fbf6eb] p-12 text-center text-[#684f43]"><Sprig className="mx-auto mb-2 w-16 text-[#356b45]"/><p>No people match your view.</p><button className={`${control} mt-4`} onClick={openNewPerson}><Icon name="Plus"/> Add your first person</button></div>
