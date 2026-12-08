@@ -370,6 +370,7 @@ export default function People({focusPersonId,onClearFocus,settingsRequest}:{foc
         <div className={`${field} flex-1`}><label className={label}>Last name</label><input className={control} value={pLast} onChange={e=>setPLast(e.target.value)} placeholder="Last name"/></div>
       </div>
       <div className="flex gap-3">
+       <div className={field}><label className={label}>Profile picture (optional)</label><input type="file" accept="image/*" className={control + " w-full"} onChange={e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>setPImage(String(r.result||""));r.readAsDataURL(f)}}/></div>
         <div className={`${field} flex-1`}><label className={label}>Relationship</label><select className={control} value={pRel} onChange={e=>setPRel(e.target.value)}><option value="">—</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
         <div className={`${field} flex-1`}><label className={label}>Birthday</label><input type="date" className={control} value={pBirthday} onChange={e=>setPBirthday(e.target.value)}/></div>
       </div>
