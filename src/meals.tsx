@@ -175,7 +175,7 @@ export default function Meals(){
     const items=data.shopping.filter(s=>shopFilter==='all'||(shopFilter==='purchased'?s.isPurchased:!s.isPurchased))
     return <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div></div><div className="flex gap-2"></div></div>
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs_Shopping.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs_Shopping.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView&&id==='shopping'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         <div className="flex gap-2 flex-1 min-w-0">
           <input className={control} placeholder="Add item…" value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={handleAddKeyDown}/>
@@ -211,7 +211,7 @@ export default function Meals(){
       <div className="flex gap-2">
       </div>
     </div>
-    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
+    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${!shoppingView&&id==='gallery'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':shoppingView&&id==='shopping'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
     <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410] sm:flex-row sm:items-center">
       <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search mealsâ€¦" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select className={control} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">All categories</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
