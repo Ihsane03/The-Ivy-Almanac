@@ -48,4 +48,20 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+  input[type="checkbox"].rounded-full {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: transparent;
+    border: 1px solid #d7c4aa;
+    border-radius: 9999px;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    position: relative;
+    accent-color: #7f2433;
+  }
+  input[type="checkbox"].rounded-full:checked {
+    background-color: #7f2433;
+    border-color: #7f2433;
+  }
 }

@@ -12,6 +12,7 @@ export interface ShoppingItem{id:string;name:string;quantity:number;unit:string;
 const KEY='planner.meals.v1'
 const now=()=>new Date().toISOString()
 const units=['g','kg','ml','L','cup','tbsp','tsp','piece','slice','clove','can','package']
+const defaultStores=['Supermarket','Local market','Pharmacy','Online']
 
 interface MealsData{meals:Meal[];categories:MealCategory[];tags:MealTag[];shopping:ShoppingItem[]}
 const defaultCats:MealCategory[]=[{id:'breakfast',name:'Breakfast',color:'#d5a16c'},{id:'lunch',name:'Lunch',color:'#356b45'},{id:'dinner',name:'Dinner',color:'#7f2433'},{id:'snacks',name:'Snacks',color:'#174e64'},{id:'desserts',name:'Desserts',color:'#702963'}]
@@ -50,6 +51,7 @@ export default function Meals(){
   const [shoppingView,setShoppingView]=useState(false)
   const [shopFilter,setShopFilter]=useState<'all'|'remaining'|'purchased'>('all')
   const [newItem,setNewItem]=useState('')
+  const [stores,setStores]=useState<string[]>(defaultStores)
   const [draftIngredients,setDraftIngredients]=useState<MealIngredient[]>([])
 
   const setDk=(k:string,v:string)=>setD(p=>({...p,[k]:v}))
@@ -75,6 +77,9 @@ export default function Meals(){
     }else if(t==='tag'){
       if(!d.name?.trim())return
       persist({...data,tags:id?data.tags.map(t=>t.id===id?{...t,name:d.name.trim(),color:d.color}:t):[...data.tags,{id:uid(),name:d.name.trim(),color:d.color||'#7f2433'}]})
+    }else if(t==='store'){
+      if(!d.name?.trim())return
+      setStores(prev=>id?prev.map(s=>s===id?d.name.trim():s):[...prev,d.name.trim()])
     }
     closeModal()
   }
@@ -173,9 +178,10 @@ export default function Meals(){
   const tabs_Shopping=[['gallery','Gallery'],['shopping','Shopping list']]
   if(shoppingView){
     const items=data.shopping.filter(s=>shopFilter==='all'||(shopFilter==='purchased'?s.isPurchased:!s.isPurchased))
-    return <div className="flex flex-col gap-5">
+    return <div className="relative flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div></div><div className="flex gap-2"></div></div>
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs_Shopping.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView&&id==='shopping'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
+      <button className="absolute right-5 top-5 grid size-11 place-items-center rounded-full border border-[#e4bb8b] bg-white hover:bg-[#66023c]" onClick={()=>openModal('settings')}><Icon name="Settings"/></button>
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs_Shopping.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView&&id==='shopping'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div><div className="flex flex-wrap items-center gap-2 mt-1"><button className="text-xs text-[#684f43] hover:underline" onClick={()=>{if(window.confirm('Clear purchased items?'))persist({...data,shopping:data.shopping.filter(s=>!s.isPurchased)})}}>Clear purchased</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>{if(window.confirm('Clear entire list?'))persist({...data,shopping:[]})}}>Clear all</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         <div className="flex gap-2 flex-1 min-w-0">
           <input className={control} placeholder="Add item…" value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={handleAddKeyDown}/>
@@ -184,21 +190,15 @@ export default function Meals(){
       </div>
 
       <ul className="flex flex-col gap-2">
-        {items.map(s=><li key={s.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] px-3 py-2">
-          <input type="checkbox" checked={s.isPurchased} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,isPurchased:e.target.checked}:x)})}/>
-          <span className={`flex-1 font-medium text-[#412820] ${s.isPurchased?'line-through opacity-60':''}`}>{s.name}</span>
-          <input type="number" step="0.01" className={`${control} w-16`} defaultValue={s.quantity} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,quantity:Number(e.target.value)||0}:x)})}/>
-          <select className={control} value={s.unit} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,unit:e.target.value}:x)})}>{units.map(u=><option key={u} value={u}>{u}</option>)}</select>
-          <input className={`${control} w-20`} placeholder="Store" defaultValue={s.store} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,store:e.target.value}:x)})}/>
+        {items.map(s=><li key={s.id} className="flex flex-wrap items-center gap-2 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] px-2 py-1">
+          <input type="checkbox" checked={s.isPurchased} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,isPurchased:e.target.checked}:x)})} className="size-4 rounded-full border border-[#d7c4aa] accent-[#7f2433]"/>
+          <span className={`flex-1 text-sm text-[#412820] ${s.isPurchased?'line-through opacity-60':''}`}>{s.name}</span>
+          <input type="number" step="0.01" className={`${control} w-16 text-xs`} defaultValue={s.quantity} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,quantity:Number(e.target.value)||0}:x)})}/>
+          <select className={control} value={s.store} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,store:e.target.value}:x)})}>{stores.map(st=><option key={st} value={st}>{st}</option>)}</select>
           <button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>persist({...data,shopping:data.shopping.filter(x=>x.id!==s.id)})}><Icon name="Trash"/></button>
         </li>)}
         {items.length===0&&<p className="text-sm text-[#684f43]">No items.</p>}
       </ul>
-      <div className="flex flex-wrap items-center gap-3 mt-2">
-        <select className={control} value={shopFilter} onChange={e=>setShopFilter(e.target.value as any)}><option value="all">All</option><option value="remaining">Remaining</option><option value="purchased">Purchased</option></select>
-        <button className="text-xs text-[#684f43] hover:underline" onClick={()=>{if(window.confirm('Clear purchased items?'))persist({...data,shopping:data.shopping.filter(s=>!s.isPurchased)})}}>Clear purchased</button>
-        <button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>{if(window.confirm('Clear entire list?'))persist({...data,shopping:[]})}}>Clear all</button>
-      </div>
       {modal&&renderModal()}{confirm&&renderConfirm()}
     </div>
   }
@@ -232,6 +232,14 @@ export default function Meals(){
   </div>
 
   function renderConfirm(){return <Modal title="Confirm" onClose={()=>setConfirm(null)}><p className="mb-4 text-sm text-[#684f43]">{confirm!.label}</p><div className="flex justify-end gap-2"><button className={control} onClick={()=>setConfirm(null)}>Cancel</button><button className={control} onClick={()=>{confirm!.fn();setConfirm(null)}}>Confirm</button></div></Modal>}
+  function renderSettingsModal(){
+    return <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold text-[#412820]">Stores</p>
+        <div className="flex flex-wrap gap-2">{stores.map(st=><div key={st} className="flex items-center gap-2 rounded-sm border border-[#d7c4aa] bg-[#fbf5e9] px-3 py-1"><span className="text-sm text-[#412820]">{st}</span><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>del(()=>setStores(prev=>prev.filter(s=>s!==st)),"Delete "+st+"?")}>Delete</button></div>)}</div>
+        <div className="flex gap-2"><input className={`${control} flex-1`} placeholder="New store" value={d.name??''} onChange={e=>setDk('name',e.target.value)}/><button className={control} onClick={()=>{if(!d.name?.trim())return;setStores(prev=>[...prev,d.name.trim()]);setDk('name','')}}>Add</button></div>
+      </div>
+    </div>}
   function renderModal(){if(!modal)return null;const t=modal.type;let title='';let body:React.ReactNode=null
     if(t==='meal'){title=modal.id?'Edit meal':'Add meal';body=<div className="flex flex-col gap-4">
       <div className="flex gap-3"><div className={`${field} flex-1`}><label className={label}>Name</label><input className={control} value={d.name??''} onChange={e=>setDk('name',e.target.value)}/></div><div className={`${field} flex-1`}><label className={label}>Category</label><select className={control} value={d.categoryId??''} onChange={e=>setDk('categoryId',e.target.value)}>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
@@ -248,6 +256,8 @@ export default function Meals(){
     </div>}
     if(t==='category'){title=modal.id?'Edit category':'New category';body=<div className="flex flex-col gap-3"><div className={field}><label className={label}>Name</label><input className={control} value={d.name??''} onChange={e=>setDk('name',e.target.value)}/></div><div className={field}><label className={label}>Color</label><input type="color" className="h-11 w-11 cursor-pointer rounded-sm border border-[#d9c5aa]" value={d.color??'#7f2433'} onChange={e=>setDk('color',e.target.value)}/></div></div>}
     if(t==='tag'){title=modal.id?'Edit tag':'New tag';body=<div className="flex flex-col gap-3"><div className={field}><label className={label}>Name</label><input className={control} value={d.name??''} onChange={e=>setDk('name',e.target.value)}/></div><div className={field}><label className={label}>Color</label><input type="color" className="h-11 w-11 cursor-pointer rounded-sm border border-[#d9c5aa]" value={d.color??'#7f2433'} onChange={e=>setDk('color',e.target.value)}/></div></div>}
+    if(t==='store'){title=modal.id?'Edit store':'New store';body=<div className="flex flex-col gap-3"><div className={field}><label className={label}>Name</label><input className={control} value={d.name??''} onChange={e=>setDk('name',e.target.value)}/></div></div>}
+    if(t==='settings'){title='Shopping settings';body=renderSettingsModal()}
     return <Modal title={title} onClose={closeModal} wide={t==='meal'}><div className="flex flex-col gap-4">{body}<div className="flex justify-end gap-2"><button className={control} onClick={closeModal}>Cancel</button><button className={control} onClick={saveModal}>Save</button></div></div></Modal>
   }
 }
