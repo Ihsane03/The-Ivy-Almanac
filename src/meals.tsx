@@ -1,4 +1,4 @@
-import {useState, useMemo} from 'react'
+﻿import {useState, useMemo} from 'react'
 import {Icon, Sprig, control, uid, fmt, loadJSON, saveJSON} from './shared'
 
 export interface MealCategory{id:string;name:string;color:string}
@@ -7,7 +7,7 @@ export interface MealIngredient{id:string;name:string;quantity:number;unit:strin
 export interface MealImage{id:string;imageUrl:string;displayOrder:number}
 export interface Meal{id:string;name:string;description:string;mainImage:string;images:MealImage[];prepTime:number;cookTime:number;difficulty:string;defaultPortions:number;instructions:string;notes:string;isFavorite:boolean;categoryId:string;tagIds:string[];ingredients:MealIngredient[];createdAt:string;updatedAt:string}
 export interface ShoppingSource{mealId:string;quantity:number;unit:string}
-export interface ShoppingItem{id:string;name:string;quantity:number;unit:string;isPurchased:boolean;notes:string;sources:ShoppingSource[];createdAt:string}
+export interface ShoppingItem{id:string;name:string;quantity:number;unit:string;store:string;isPurchased:boolean;notes:string;sources:ShoppingSource[];createdAt:string}
 
 const KEY='planner.meals.v1'
 const now=()=>new Date().toISOString()
@@ -25,7 +25,7 @@ const label='text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]'
 function Modal({title,onClose,children,wide=false}:{title:string;onClose:()=>void;children:React.ReactNode;wide?:boolean}){
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#66023c]/40 p-4" onClick={onClose}>
     <div className={`max-h-[92vh] w-full ${wide?'max-w-3xl':'max-w-lg'} overflow-y-auto rounded-sm border border-[#d7c4aa] bg-[#fbf5e9] p-6 shadow-[0_8px_32px_#592e2430]`} onClick={e=>e.stopPropagation()}>
-      <div className="mb-4 flex items-center justify-between"><h3 className="font-display text-2xl text-[#412820]">{title}</h3><button aria-label="Close" onClick={onClose} className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]">✕</button></div>
+      <div className="mb-4 flex items-center justify-between"><h3 className="font-display text-2xl text-[#412820]">{title}</h3><button aria-label="Close" onClick={onClose} className="grid size-8 place-items-center rounded-full border border-[#e4bb8b] bg-[#7f2433] text-[#f9ecd4] hover:bg-[#66023c]">âœ•</button></div>
       {children}
     </div>
   </div>
@@ -49,6 +49,7 @@ export default function Meals(){
   const [portions,setPortions]=useState<number>(1)
   const [shoppingView,setShoppingView]=useState(false)
   const [shopFilter,setShopFilter]=useState<'all'|'remaining'|'purchased'>('all')
+  const [newItem,setNewItem]=useState('')
   const [draftIngredients,setDraftIngredients]=useState<MealIngredient[]>([])
 
   const setDk=(k:string,v:string)=>setD(p=>({...p,[k]:v}))
@@ -80,7 +81,7 @@ export default function Meals(){
 
   const del=(fn:()=>void,label:string)=>setConfirm({fn,label})
 
-  const catName=(id:string)=>data.categories.find(c=>c.id===id)?.name??'—'
+  const catName=(id:string)=>data.categories.find(c=>c.id===id)?.name??'â€”'
   const tagName=(id:string)=>data.tags.find(t=>t.id===id)?.name??''
 
   const filtered=useMemo(()=>{
@@ -112,7 +113,7 @@ export default function Meals(){
         </div>
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="font-display text-4xl text-[#412820]">{detail.name}</h2><p className="mt-1 text-sm text-[#684f43]">{catName(detail.categoryId)} · {detail.prepTime?`${detail.prepTime} min prep`:''} {detail.cookTime?`· ${detail.cookTime} min cook`:''} · {detail.defaultPortions} portions default</p>
+            <div><h2 className="font-display text-4xl text-[#412820]">{detail.name}</h2><p className="mt-1 text-sm text-[#684f43]">{catName(detail.categoryId)} Â· {detail.prepTime?`${detail.prepTime} min prep`:''} {detail.cookTime?`Â· ${detail.cookTime} min cook`:''} Â· {detail.defaultPortions} portions default</p>
               <div className="mt-2 flex flex-wrap gap-1">{detail.tagIds.map(t=>{const tag=data.tags.find(x=>x.id===t);return tag?<span key={t} className="rounded-full border px-2 py-0.5 text-xs" style={{borderColor:tag.color,color:tag.color}}>{tag.name}</span>:null})}</div>
             </div>
             <div className="flex gap-2"><button className={control} onClick={()=>openModal('meal',detail)}><Icon name="Edit"/> Edit</button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>del(()=>{persist({...data,meals:data.meals.filter(m=>m.id!==detail.id)});setDetailId(null)},'Delete meal?')}>Delete</button></div>
@@ -128,7 +129,7 @@ export default function Meals(){
           <h3 className="font-display text-2xl text-[#412820]">Ingredients</h3>
           <div className="flex items-center gap-2">
             <span className="text-sm text-[#684f43]">Portions:</span>
-            <button className={control} onClick={()=>setPortions(p=>Math.max(1,(p||detail.defaultPortions)-1))}>−</button>
+            <button className={control} onClick={()=>setPortions(p=>Math.max(1,(p||detail.defaultPortions)-1))}>âˆ’</button>
             <input type="number" min={1} className={`${control} w-16`} value={desired} onChange={e=>setPortions(Math.max(1,Number(e.target.value)||1))}/>
             <button className={control} onClick={()=>setPortions(p=>(p||detail.defaultPortions)+1)}>+</button>
             <span className="text-xs text-[#755e50]">(default {detail.defaultPortions})</span>
@@ -148,38 +149,56 @@ export default function Meals(){
     </div>
   }
 
+  function handleAddKeyDown(e:any){if(e.key==='Enter'){addShoppingItem()}}
+  function addShoppingItem(){
+    const v=newItem.trim()
+    if(v){
+      persist({...data,shopping:[...data.shopping,{id:uid(),name:v,quantity:1,unit:'piece',store:'',isPurchased:false,notes:'',sources:[],createdAt:now()}]})
+      setNewItem('')
+    }
+  }
   function addToShopping(meal:Meal,desired:number){
     const next=[...data.shopping]
     for(const ing of meal.ingredients){
       const qty=scale(ing.quantity,desired,meal.defaultPortions)
       const idx=next.findIndex(s=>s.name.toLowerCase()===ing.name.toLowerCase()&&s.unit===ing.unit)
       if(idx>=0){next[idx]={...next[idx],quantity:next[idx].quantity+qty,sources:[...next[idx].sources,{mealId:meal.id,quantity:qty,unit:ing.unit}]}}
-      else next.push({id:uid(),name:ing.name,quantity:qty,unit:ing.unit,isPurchased:false,notes:ing.notes,sources:[{mealId:meal.id,quantity:qty,unit:ing.unit}],createdAt:now()})
+      else next.push({id:uid(),name:ing.name,quantity:qty,unit:ing.unit,store:'',isPurchased:false,notes:ing.notes,sources:[{mealId:meal.id,quantity:qty,unit:ing.unit}],createdAt:now()})
     }
     persist({...data,shopping:next})
     setShoppingView(true)
   }
 
   // Shopping list view
+  const tabs_Shopping=[['gallery','Gallery'],['shopping','Shopping list']]
   if(shoppingView){
     const items=data.shopping.filter(s=>shopFilter==='all'||(shopFilter==='purchased'?s.isPurchased:!s.isPurchased))
     return <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div></div><div className="flex gap-2"></div></div>
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410]">
-      <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search items…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-      <select className={control} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">All categories</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-      <button aria-label="Favorites" onClick={()=>setFavOnly(!favOnly)} className={`grid size-7 place-items-center rounded-full border border-[#d9c5aa] hover:bg-[#f0dfcd] ${favOnly?'text-[#b85c5c]':'text-[#684f43]'}`}><svg width="16" height="16" viewBox="0 0 24 24" fill={favOnly?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs_Shopping.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        <div className="flex gap-2 flex-1 min-w-0">
+          <input className={control} placeholder="Add item…" value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={handleAddKeyDown}/>
+          <button className={control} onClick={addShoppingItem}>Add</button>
+        </div>
       </div>
+
       <ul className="flex flex-col gap-2">
         {items.map(s=><li key={s.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] px-3 py-2">
           <input type="checkbox" checked={s.isPurchased} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,isPurchased:e.target.checked}:x)})}/>
           <span className={`flex-1 font-medium text-[#412820] ${s.isPurchased?'line-through opacity-60':''}`}>{s.name}</span>
-          <input type="number" step="0.01" className={`${control} w-20`} defaultValue={s.quantity} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,quantity:Number(e.target.value)||0}:x)})}/>
+          <input type="number" step="0.01" className={`${control} w-16`} defaultValue={s.quantity} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,quantity:Number(e.target.value)||0}:x)})}/>
           <select className={control} value={s.unit} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,unit:e.target.value}:x)})}>{units.map(u=><option key={u} value={u}>{u}</option>)}</select>
+          <input className={`${control} w-20`} placeholder="Store" defaultValue={s.store} onChange={e=>persist({...data,shopping:data.shopping.map(x=>x.id===s.id?{...x,store:e.target.value}:x)})}/>
           <button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>persist({...data,shopping:data.shopping.filter(x=>x.id!==s.id)})}><Icon name="Trash"/></button>
         </li>)}
         {items.length===0&&<p className="text-sm text-[#684f43]">No items.</p>}
       </ul>
+      <div className="flex flex-wrap items-center gap-3 mt-2">
+        <select className={control} value={shopFilter} onChange={e=>setShopFilter(e.target.value as any)}><option value="all">All</option><option value="remaining">Remaining</option><option value="purchased">Purchased</option></select>
+        <button className="text-xs text-[#684f43] hover:underline" onClick={()=>{if(window.confirm('Clear purchased items?'))persist({...data,shopping:data.shopping.filter(s=>!s.isPurchased)})}}>Clear purchased</button>
+        <button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>{if(window.confirm('Clear entire list?'))persist({...data,shopping:[]})}}>Clear all</button>
+      </div>
       {modal&&renderModal()}{confirm&&renderConfirm()}
     </div>
   }
@@ -192,9 +211,9 @@ export default function Meals(){
       <div className="flex gap-2">
       </div>
     </div>
-    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${id==='gallery'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>id==='shopping'?setShoppingView(true):null}>{labelText}</button>)}</div>
+    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${shoppingView?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>setShoppingView(id==='shopping')}>{labelText}</button>)}</div>
     <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410] sm:flex-row sm:items-center">
-      <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search meals…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+      <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search mealsâ€¦" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select className={control} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">All categories</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <button aria-label="Favorites" onClick={()=>setFavOnly(!favOnly)} className={`grid size-7 place-items-center rounded-full border border-[#d9c5aa] hover:bg-[#f0dfcd] ${favOnly?'text-[#b85c5c]':'text-[#684f43]'}`}><svg width="16" height="16" viewBox="0 0 24 24" fill={favOnly?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
     </div>
@@ -205,7 +224,7 @@ export default function Meals(){
         {filtered.map(m=><article key={m.id} className="group overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
           <button className="block w-full text-left" onClick={()=>{setDetailId(m.id);setPortions(m.defaultPortions)}}>
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#ecdfc8]">{m.mainImage?<img src={m.mainImage} alt="" className="size-full object-cover transition duration-300 group-hover:scale-105"/>:<div className="grid size-full place-items-center text-[#755e50]"><Icon name="Utensils"/></div>}<button title="Favorite" onClick={(e)=>{e.stopPropagation();persist({...data,meals:data.meals.map((x)=>x.id===m.id?{...x,isFavorite:!x.isFavorite,updatedAt:now()}:x)});}} className="absolute right-2 top-2 grid size-9 place-items-center rounded-full border border-[#e4bb8b] bg-[#fbf5e9]/90" style={{color:m.isFavorite?'#d5a16c':'#755e50'}}><Icon name="Star"/></button></div>
-            <div className="p-3"><h3 className="truncate font-display text-xl text-[#412820]">{m.name}</h3><p className="text-xs text-[#684f43]">{data.categories.find(c=>c.id===m.categoryId)?.name} · {m.prepTime?`${m.prepTime}+${m.cookTime} min`:''}</p></div>
+            <div className="p-3"><h3 className="truncate font-display text-xl text-[#412820]">{m.name}</h3><p className="text-xs text-[#684f43]">{data.categories.find(c=>c.id===m.categoryId)?.name} Â· {m.prepTime?`${m.prepTime}+${m.cookTime} min`:''}</p></div>
           </button>
         </article>)}
       </div>}
@@ -223,7 +242,7 @@ export default function Meals(){
       <div className="flex gap-3"><div className={`${field} flex-1`}><label className={label}>Default portions</label><input type="number" min={1} className={control} value={d.defaultPortions??''} onChange={e=>setDk('defaultPortions',e.target.value)}/></div></div>
       <div className={field}><label className={label}>Notes</label><textarea className={`${control} min-h-16`} value={d.notes??''} onChange={e=>setDk('notes',e.target.value)}/></div>
       <div className={field}><label className={label}>Ingredients</label>
-        <ul className="flex flex-col gap-1">{draftIngredients.map(ing=><li key={ing.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{ing.name}</span><span>{ing.quantity} {ing.unit}</span><button className="text-[#b85c5c] hover:underline" onClick={()=>setDraftIngredients(prev=>prev.filter(i=>i.id!==ing.id))}>✕</button></li>)}</ul>
+        <ul className="flex flex-col gap-1">{draftIngredients.map(ing=><li key={ing.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{ing.name}</span><span>{ing.quantity} {ing.unit}</span><button className="text-[#b85c5c] hover:underline" onClick={()=>setDraftIngredients(prev=>prev.filter(i=>i.id!==ing.id))}>âœ•</button></li>)}</ul>
         <div className="mt-2 flex flex-wrap gap-2"><input className={`${control} flex-1`} placeholder="Ingredient" value={d.ingName??''} onChange={e=>setDk('ingName',e.target.value)}/><input type="number" step="0.01" className={`${control} w-20`} placeholder="qty" value={d.ingQty??''} onChange={e=>setDk('ingQty',e.target.value)}/><select className={control} value={d.ingUnit??'g'} onChange={e=>setDk('ingUnit',e.target.value)}>{units.map(u=><option key={u} value={u}>{u}</option>)}</select><button className={control} onClick={()=>{if(!d.ingName?.trim())return;const ing:MealIngredient={id:uid(),name:d.ingName.trim(),quantity:Number(d.ingQty)||0,unit:d.ingUnit||'g',notes:''};setDraftIngredients(prev=>[...prev,ing]);setDk('ingName','');setDk('ingQty','')}}><Icon name="Plus"/></button></div>
       </div>
     </div>}
@@ -232,3 +251,4 @@ export default function Meals(){
     return <Modal title={title} onClose={closeModal} wide={t==='meal'}><div className="flex flex-col gap-4">{body}<div className="flex justify-end gap-2"><button className={control} onClick={closeModal}>Cancel</button><button className={control} onClick={saveModal}>Save</button></div></div></Modal>
   }
 }
+
