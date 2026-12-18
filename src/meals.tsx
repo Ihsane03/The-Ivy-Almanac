@@ -164,12 +164,11 @@ export default function Meals(){
   if(shoppingView){
     const items=data.shopping.filter(s=>shopFilter==='all'||(shopFilter==='purchased'?s.isPurchased:!s.isPurchased))
     return <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-3xl text-[#412820]">Shopping list</h2><button className={`${control} self-start`} onClick={()=>setShoppingView(false)}><Icon name="Left"/> Back to meals</button></div>
-      <div className="flex flex-wrap gap-2">
-        <button className={control} onClick={()=>{const name=prompt('Item name');if(name&&name.trim()){persist({...data,shopping:[...data.shopping,{id:uid(),name:name.trim(),quantity:1,unit:'piece',isPurchased:false,notes:'',sources:[],createdAt:now()}]});}}}><Icon name="Plus"/> Add item</button>
-        <button className={control} onClick={()=>{if(window.confirm('Clear purchased items?'))persist({...data,shopping:data.shopping.filter(s=>!s.isPurchased)})}}>Clear purchased</button>
-        <button className={control} onClick={()=>{if(window.confirm('Clear entire list?'))persist({...data,shopping:[]})}}>Clear all</button>
-        <select className={control} value={shopFilter} onChange={e=>setShopFilter(e.target.value as any)}><option value="all">All</option><option value="remaining">Remaining</option><option value="purchased">Purchased</option></select>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div></div><div className="flex gap-2"></div></div>
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410]">
+      <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search items…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+      <select className={control} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">All categories</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <button aria-label="Favorites" onClick={()=>setFavOnly(!favOnly)} className={`grid size-7 place-items-center rounded-full border border-[#d9c5aa] hover:bg-[#f0dfcd] ${favOnly?'text-[#b85c5c]':'text-[#684f43]'}`}><svg width="16" height="16" viewBox="0 0 24 24" fill={favOnly?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
       </div>
       <ul className="flex flex-col gap-2">
         {items.map(s=><li key={s.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] px-3 py-2">
@@ -189,20 +188,17 @@ export default function Meals(){
   const tabs=[['gallery','Gallery'],['shopping','Shopping list']]
   return <div className="flex flex-col gap-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="font-display text-3xl text-[#412820]">Meals</h2><p className="text-sm text-[#684f43]">A personal library of meal ideas.</p></div>
+      <div></div>
       <div className="flex gap-2">
-        <button className={control} onClick={()=>setShoppingView(true)}><Icon name="Filter"/> Shopping list ({data.shopping.filter(s=>!s.isPurchased).length})</button>
-        <button className={control} onClick={()=>openModal('meal')}><Icon name="Plus"/> Add meal</button>
       </div>
     </div>
-    <div className="flex flex-wrap gap-2">{tabs.map(([id,labelText])=><button key={id} className="rounded-full border border-[#d9c5aa] bg-[#fbf5e9] px-3 py-1 text-xs hover:bg-[#eddfca]" onClick={()=>id==='shopping'?setShoppingView(true):null}>{labelText}</button>)}</div>
+    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{tabs.map(([id,labelText])=><button key={id} className={`rounded-full border px-3 py-1 text-xs ${id==='gallery'?'border-[#7f2433] bg-[#7f2433] text-[#f9ecd4]':'border-[#d9c5aa] bg-[#fbf5e9] text-[#684f43] hover:bg-[#eddfca]'}`} onClick={()=>id==='shopping'?setShoppingView(true):null}>{labelText}</button>)}</div>
     <div className="flex flex-col gap-3 rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] p-4 shadow-[0_3px_12px_#592e2410] sm:flex-row sm:items-center">
       <div className="relative flex-1"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#755e50]"><Icon name="Search"/></span><input className={`${control} w-full pl-10`} placeholder="Search meals…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
       <select className={control} value={catFilter} onChange={e=>setCatFilter(e.target.value)}><option value="all">All categories</option>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-      <select className={control} value={sortBy} onChange={e=>setSortBy(e.target.value as any)}><option value="recent">Recently added</option><option value="alpha">Alphabetical</option><option value="prep">Prep time</option></select>
-      <label className="inline-flex items-center gap-2 text-sm text-[#412820]"><input type="checkbox" checked={favOnly} onChange={e=>setFavOnly(e.target.checked)}/><Icon name="Star"/> Favorites</label>
+      <button aria-label="Favorites" onClick={()=>setFavOnly(!favOnly)} className={`grid size-7 place-items-center rounded-full border border-[#d9c5aa] hover:bg-[#f0dfcd] ${favOnly?'text-[#b85c5c]':'text-[#684f43]'}`}><svg width="16" height="16" viewBox="0 0 24 24" fill={favOnly?'currentColor':'none'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
     </div>
-    <div className="flex flex-wrap gap-2">{data.tags.map(t=><button key={t.id} onClick={()=>setTagFilter(ids=>ids.includes(t.id)?ids.filter(x=>x!==t.id):[...ids,t.id])} className="rounded-full border px-2 py-0.5 text-xs" style={tagFilter.includes(t.id)?{backgroundColor:t.color,borderColor:t.color,color:'#fff'}:{borderColor:t.color,color:t.color}}>{t.name}</button>)}</div>
+
     {filtered.length===0
       ? <div className="rounded-sm border border-dashed border-[#d7c4aa] bg-[#fbf6eb] p-12 text-center text-[#684f43]"><Sprig className="mx-auto mb-2 w-16 text-[#356b45]"/><p>{data.meals.length===0?'No meals yet.':'No meals match.'}</p><button className={`${control} mt-4`} onClick={data.meals.length===0?()=>openModal('meal'):()=>{setQuery('');setCatFilter('all');setTagFilter([]);setFavOnly(false)}}>{data.meals.length===0?<><Icon name="Plus"/> Add your first meal</>:'Clear filters'}</button></div>
       : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
