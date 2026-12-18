@@ -76,9 +76,9 @@ const label='text-xs font-semibold uppercase tracking-[.12em] text-[#684f43]'
 
 function Section({id,title,icon,actions,children}:{id:string;title:string;icon?:string;actions?:React.ReactNode;children:React.ReactNode}){
   return <section id={id} className="overflow-hidden rounded-sm border border-[#d7c4aa] bg-[#fbf6eb] shadow-[0_3px_12px_#592e2410]">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4]">
-      <h3 className="flex items-center gap-2 font-display text-2xl">{icon&&<Icon name={icon}/>} {title}</h3>
-      {actions&&<div className="flex flex-wrap gap-2">{actions}</div>}
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#d7c4aa] bg-[#66023c] px-4 py-3 text-[#f9ecd4]">
+      <h3 className="flex items-center gap-2 font-display text-xl sm:text-2xl">{icon&&<Icon name={icon}/>} {title}</h3>
+      {actions&&<div className="flex gap-2 sm:flex-wrap">{actions}</div>}
     </div>
     <div className="p-4 sm:p-5">{children}</div>
   </section>
@@ -228,34 +228,31 @@ export default function Wallet(){
   const catOpts=f.categories.map(c=>({value:c.id,label:c.name}))
 
   return <div className="flex flex-col gap-5">
-    {/* Period + settings */}
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><h2 className="font-display text-3xl text-[#412820]">Wallet</h2><p className="text-sm text-[#684f43]">{period.name} · {fmt(fromDateStr(period.startDate),{month:'short',day:'numeric'})} – {fmt(fromDateStr(period.endDate),{month:'short',day:'numeric',year:'numeric'})} · {currency}</p></div>
-      <div className="flex flex-wrap gap-2">
-        <button className={control} aria-label="Previous period" disabled={periodIndex<=0} onClick={()=>up(x=>({...x,activePeriodId:sortedPeriods[periodIndex-1].id}))}><Icon name="Left"/></button>
-        <button className={control} onClick={()=>openModal('period')}>Periods</button>
-        <button className={control} aria-label="Next period" disabled={periodIndex>=sortedPeriods.length-1} onClick={()=>up(x=>({...x,activePeriodId:sortedPeriods[periodIndex+1].id}))}><Icon name="Right"/></button>
-        <button className={control} onClick={()=>openModal('period',{name:'',startDate:period.startDate,endDate:period.endDate,currency})}><Icon name="Plus"/> New period</button>
+    {/* Period in settings */}
+    
+    {/* Period info */}
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p className="text-sm text-[#684f43]">{period.name} · {fmt(fromDateStr(period.startDate),{month:'short',day:'numeric'})} – {fmt(fromDateStr(period.endDate),{month:'short',day:'numeric',year:'numeric'})} · {currency}</p>
+      <div className="flex gap-1">
+        <select className={control} value={period.id} onChange={e=>up(x=>({...x,activePeriodId:e.target.value}))}>{sortedPeriods.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <button className={control} onClick={()=>openModal('period')}>New period</button>
       </div>
     </div>
 
-    {/* Section nav */}
-    <div className="flex flex-wrap gap-2">{tabs.map(([id,labelText])=><button key={id} className="rounded-full border border-[#d9c5aa] bg-[#fbf5e9] px-3 py-1 text-xs hover:bg-[#eddfca]" onClick={()=>jump(id)}>{labelText}</button>)}</div>
-
     {/* Overview */}
-    <Section id="overview" title="Financial overview" icon="Wallet" actions={<button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('rule',f.rule)}>Edit 50-30-20</button>}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <Section id="overview" title="Financial overview" icon="Wallet">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {label:'Actual income',value:cur.actualIncome,color:'#9e6b7a'},
           {label:'Actual expenses',value:cur.actualExpense,color:'#7f2433'},
           {label:'Actual savings',value:cur.actualSavings,color:'#174e64'},
           {label:'Remaining',value:cur.remainingActual,color:cur.remainingActual<0?'#b85c5c':'#412820'},
-        ].map(s=><div key={s.label} className="rounded-sm border border-[#e0d0b9] bg-[#fffaf1] p-4"><p className={label}>{s.label}</p><p className="mt-1 font-display text-2xl" style={{color:s.color}}>{fmtMoney(s.value,currency)}</p></div>)}
+        ].map(s=><div key={s.label} className="rounded-sm border border-[#e0d0b9] bg-[#fffaf1] p-2"><p className={label}>{s.label}</p><p className="mt-1 font-display text-xl" style={{color:s.color}}>{fmtMoney(s.value,currency)}</p></div>)}
       </div>
     </Section>
 
 
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
       <Section id="cashflow" title="Cash flow (in & out)" icon="Trend">
         {(()=>{const max=Math.max(cur.actualIncome,cur.actualExpense,1);return <div className="flex flex-col gap-3">
           {([['In',cur.actualIncome,cur.plannedIncome,'#9e6b7a'],['Out',cur.actualExpense,cur.plannedExpense,'#7f2433']] as const).map(([lab,act,plan,color])=>(
@@ -266,20 +263,12 @@ export default function Wallet(){
           ))}
         </div>})()}
       </Section>
-      <Section id="rule" title="50-30-20 distribution" icon="Filter" actions={<button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('rule',f.rule)}>Edit</button>}>
-        {(()=>{const slices=([['needs','Needs'],['wants','Wants'],['savings','Savings']] as const).map(([key,labelText])=>{const actual=key==='savings'?cur.actualSavings+(groupActual['savings']??0):(groupActual[key]??0);const pct=cur.actualIncome>0?Math.round(actual/cur.actualIncome*100):0;return {key,labelText,actual,pct,target:f.rule[key]}});const stops=slices.reduce((acc,s,i)=>{const prev=acc.offset;acc.offset+=s.pct;acc.parts.push(`${s.key==='needs'?'#7f2433':s.key==='wants'?'#d5a16c':'#9e6b7a'} ${prev}% ${acc.offset}%`);return acc},{offset:0,parts:[] as string[]});const gradient=`conic-gradient(${stops.parts.join(', ')})`;return <div className="flex flex-col items-center gap-3">
-          <div className="relative grid size-40 place-items-center rounded-full" style={{background:gradient}}>
-            <div className="grid size-24 place-items-center rounded-full bg-[#fbf5e9]"><span className="font-display text-lg text-[#412820]">{fmtMoney(cur.actualIncome,currency)}</span><span className="text-[10px] text-[#684f43]">income</span></div>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3 text-xs">{slices.map(s=><div key={s.key} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{backgroundColor:s.key==='needs'?'#7f2433':s.key==='wants'?'#d5a16c':'#9e6b7a'}}/><span className="text-[#412820]">{s.labelText} {s.pct}% (target {s.target}%)</span></div>)}</div>
-        </div>})()}
-      </Section>
     </div>
 
     {/* Income */}
     <Section id="income" title="Income summary" icon="Trend" actions={<><button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('incomeSource')}>Add source</button><button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('incomeEntry')}>Record income</button></>}>
       {f.incomeSources.length===0?<p className="text-sm text-[#684f43]">No income sources yet. Add one to start planning.</p>:<div className="flex flex-col gap-2">
-        {f.incomeSources.map(s=><div key={s.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-[#e0d0b9] bg-[#fffaf1] px-3 py-2">
+        {f.incomeSources.map(s=><div key={s.id} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-sm border border-[#e0d0b9] bg-[#fffaf1] px-3 py-2">
           <span className="min-w-32 flex-1 font-medium text-[#412820]">{s.name}</span>
           <div className="w-32" key={'pi'+period.id+s.id}>{moneyInput(srcPlanned[s.id]??0,c=>setPlannedIncome(s.id,c),currency)}</div>
           <span className="w-28 text-right text-sm text-[#9e6b7a]">{fmtMoney(srcActual[s.id]??0,currency)}</span>
@@ -299,7 +288,7 @@ export default function Wallet(){
           <p className="mb-1 text-xs font-bold uppercase tracking-[.12em] text-[#7f2433]">{g.name}</p>
           <div className="flex flex-col gap-2">{bills.map(b=>occurrences(b,period).map(date=>{
             const pay=b.payments[date]??{status:'unpaid' as BillStatus,actualCents:0}
-            return <div key={b.id+date} className="flex flex-wrap items-center gap-3 rounded-sm border bg-[#fffaf1] px-3 py-2" style={{borderColor:pay.status==='paid'?'#9e6b7a':'#e0d0b9'}}>
+            return <div key={b.id+date} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-sm border bg-[#fffaf1] px-3 py-2" style={{borderColor:pay.status==='paid'?'#9e6b7a':'#e0d0b9'}}>
               <span className="min-w-28 flex-1 font-medium text-[#412820]">{b.name}</span>
               <span className="w-24 text-right text-sm">{fmtMoney(b.expectedCents,currency)}</span>
               <div className="w-28" key={'ba'+b.id+date}>{moneyInput(pay.actualCents,c=>setBillPayment(b.id,date,{actualCents:c}),currency)}</div>
@@ -312,7 +301,7 @@ export default function Wallet(){
         </div>})}
         {f.bills.filter(b=>occurrences(b,period).length>0&&!f.categories.find(c=>c.id===b.categoryId)).length>0&&<div><p className="mb-1 text-xs font-bold uppercase tracking-[.12em] text-[#755e50]">Other</p><div className="flex flex-col gap-2">{f.bills.filter(b=>occurrences(b,period).length>0&&!f.categories.find(c=>c.id===b.categoryId)).map(b=>occurrences(b,period).map(date=>{
           const pay=b.payments[date]??{status:'unpaid' as BillStatus,actualCents:0}
-          return <div key={b.id+date} className="flex flex-wrap items-center gap-3 rounded-sm border bg-[#fffaf1] px-3 py-2" style={{borderColor:pay.status==='paid'?'#9e6b7a':'#e0d0b9'}}>
+            return <div key={b.id+date} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-sm border bg-[#fffaf1] px-3 py-2" style={{borderColor:pay.status==='paid'?'#9e6b7a':'#e0d0b9'}}>
             <span className="min-w-28 flex-1 font-medium text-[#412820]">{b.name}</span>
             <span className="w-24 text-right text-sm">{fmtMoney(b.expectedCents,currency)}</span>
             <div className="w-28" key={'ba'+b.id+date}>{moneyInput(pay.actualCents,c=>setBillPayment(b.id,date,{actualCents:c}),currency)}</div>
@@ -332,7 +321,7 @@ export default function Wallet(){
         {f.groups.map(g=>{const cats=f.categories.filter(c=>c.groupId===g.id);if(cats.length===0)return null;return <div key={g.id}>
           <p className="mb-1 text-xs font-bold uppercase tracking-[.12em] text-[#7f2433]">{g.name}</p>
           <div className="flex flex-col gap-2">{cats.map(c=>{const plan=catPlanned[c.id]??0,act=catActual[c.id]??0,rem=plan-act;return <div key={c.id} className="rounded-sm border border-[#e0d0b9] bg-[#fffaf1] px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <span className="min-w-24 flex-1 font-medium text-[#412820]">{c.name}</span>
               <div className="w-28" key={'pe'+period.id+c.id}>{moneyInput(plan,v=>setPlannedExpense(c.id,v),currency)}</div>
               <span className="w-24 text-right text-sm" style={{color:rem<0?'#b85c5c':'#9e6b7a'}}>{fmtMoney(act,currency)} / {rem<0?`−${fmtMoney(-rem,currency)}`:`${fmtMoney(rem,currency)} left`}</span>
@@ -344,7 +333,7 @@ export default function Wallet(){
           </div>})}
           </div>
         </div>})}
-        <div className="mt-1 flex flex-wrap justify-end gap-4 text-sm font-semibold"><span className="text-[#684f43]">Planned {fmtMoney(expenseTotalPlanned,currency)}</span><span className="text-[#7f2433]">Actual {fmtMoney(expenseTotalActual,currency)}</span><span className="text-[#412820]">Remaining {fmtMoney(expenseTotalPlanned-expenseTotalActual,currency)}</span></div>
+        <div className="mt-1 flex flex-col sm:flex-row justify-end gap-4 text-sm font-semibold"><span className="text-[#684f43]">Planned {fmtMoney(expenseTotalPlanned,currency)}</span><span className="text-[#7f2433]">Actual {fmtMoney(expenseTotalActual,currency)}</span><span className="text-[#412820]">Remaining {fmtMoney(expenseTotalPlanned-expenseTotalActual,currency)}</span></div>
       </div>}
     </Section>
 
@@ -365,7 +354,7 @@ export default function Wallet(){
     <Section id="debts" title="Debt tracker" icon="People" actions={<button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('debt')}>Add debt</button>}>
       {f.debts.length===0?<p className="text-sm text-[#684f43]">No debts tracked.</p>:<div className="flex flex-col gap-2">
         {f.debts.map(b=>{const repaid=f.debtPayments.filter(p=>p.debtId===b.id).reduce((s,p)=>s+p.amountCents,0);const rem=b.totalCents-repaid;const pct=b.totalCents>0?Math.round(repaid/b.totalCents*100):0;return <div key={b.id} className="rounded-sm border border-[#e0d0b9] bg-[#fffaf1] p-3">
-          <div className="flex flex-wrap items-center gap-2"><span className="flex-1 font-medium text-[#412820]">{b.person}</span><span className="rounded-full border border-[#d5a16c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-[#7f2433]">{b.direction==='owe'?'I owe':'Owed to me'}</span>{b.deadline&&<span className="text-xs text-[#684f43]">due {fmt(fromDateStr(b.deadline),{month:'short',day:'numeric'})}</span>}<span className="text-sm" style={{color:rem<0?'#9e6b7a':'#412820'}}>{fmtMoney(rem,currency)} left</span><button className="text-xs text-[#684f43] hover:underline" onClick={()=>openModal('debt',b)}><Icon name="Edit"/></button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>del(()=>up(x=>({...x,debts:x.debts.filter(v=>v.id!==b.id),debtPayments:x.debtPayments.filter(p=>p.debtId!==b.id)})),'Delete debt?')}><Icon name="Trash"/></button></div>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2"><span className="flex-1 font-medium text-[#412820]">{b.person}</span><span className="rounded-full border border-[#d5a16c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-[#7f2433]">{b.direction==='owe'?'I owe':'Owed to me'}</span>{b.deadline&&<span className="text-xs text-[#684f43]">due {fmt(fromDateStr(b.deadline),{month:'short',day:'numeric'})}</span>}<span className="text-sm sm:ml-auto" style={{color:rem<0?'#9e6b7a':'#412820'}}>{fmtMoney(rem,currency)} left</span><button className="text-xs text-[#684f43] hover:underline" onClick={()=>openModal('debt',b)}><Icon name="Edit"/></button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>del(()=>up(x=>({...x,debts:x.debts.filter(v=>v.id!==b.id),debtPayments:x.debtPayments.filter(p=>p.debtId!==b.id)})),'Delete debt?')}><Icon name="Trash"/></button></div>
           <div className="mt-1"><Bar value={repaid} max={b.totalCents} color="#174e64"/></div>
           <div className="mt-1 flex items-center justify-between text-xs text-[#684f43]"><span>{pct}% repaid · {fmtMoney(repaid,currency)} of {fmtMoney(b.totalCents,currency)}</span><button className="hover:underline" onClick={()=>openModal('debtPayment',{debtId:b.id})}>+ repayment</button></div>
           {f.debtPayments.filter(p=>p.debtId===b.id).length>0&&<ul className="mt-1 divide-y divide-[#efe2cd] text-xs">{f.debtPayments.filter(p=>p.debtId===b.id).map(p=><li key={p.id} className="flex items-center gap-2 py-1"><span className="flex-1">{fmt(fromDateStr(p.date),{month:'short',day:'numeric'})}</span><span>{fmtMoney(p.amountCents,currency)}</span><button className="text-[#684f43] hover:underline" onClick={()=>openModal('debtPayment',p)}><Icon name="Edit"/></button><button className="text-[#b85c5c] hover:underline" onClick={()=>del(()=>up(x=>({...x,debtPayments:x.debtPayments.filter(v=>v.id!==p.id)})),'Delete repayment?')}><Icon name="Trash"/></button></li>)}</ul>}
@@ -381,7 +370,7 @@ export default function Wallet(){
           <div className="flex items-center gap-2"><span className="flex-1 font-medium text-[#412820]">{g.name}</span>{g.targetDate&&<span className="text-xs text-[#684f43]">by {fmt(fromDateStr(g.targetDate),{month:'short',year:'numeric'})}</span>}<button className="text-xs text-[#684f43] hover:underline" onClick={()=>openModal('savingsGoal',g)}><Icon name="Edit"/></button><button className="text-xs text-[#b85c5c] hover:underline" onClick={()=>del(()=>up(x=>({...x,savingsGoals:x.savingsGoals.filter(v=>v.id!==g.id)})),'Delete goal?')}><Icon name="Trash"/></button></div>
           <div className="mt-1"><Bar value={saved} max={g.targetCents} color="#9e6b7a"/></div>
           <p className="mt-1 text-xs text-[#684f43]">{fmtMoney(saved,currency)} of {fmtMoney(g.targetCents,currency)} · {pct}%</p>
-          <div className="mt-1 flex gap-3 text-xs"><button className="text-[#9e6b7a] hover:underline" onClick={()=>openModal('savingsEntry',{goalId:g.id,kind:'contribution'})}>+ contribute</button><button className="text-[#755e50] hover:underline" onClick={()=>openModal('savingsEntry',{goalId:g.id,kind:'withdrawal'})}>withdraw</button><button className="text-[#755e50] hover:underline" onClick={()=>up(x=>({...x,savingsGoals:x.savingsGoals.map(v=>v.id===g.id?{...v,archived:true}:v)}))}>Archive</button></div>
+          <div className="mt-1 flex flex-col sm:flex-row gap-3 text-xs"><button className="text-[#9e6b7a] hover:underline" onClick={()=>openModal('savingsEntry',{goalId:g.id,kind:'contribution'})}>+ contribute</button><button className="text-[#755e50] hover:underline" onClick={()=>openModal('savingsEntry',{goalId:g.id,kind:'withdrawal'})}>withdraw</button><button className="text-[#755e50] hover:underline" onClick={()=>up(x=>({...x,savingsGoals:x.savingsGoals.map(v=>v.id===g.id?{...v,archived:true}:v)}))}>Archive</button></div>
         </div>})}
       </div>}
     </Section>
@@ -389,6 +378,16 @@ export default function Wallet(){
     {/* Notes */}
     <Section id="notes" title="Financial notes" icon="Edit" actions={<button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('note')}>Add note</button>}>
       {f.notes.filter(n=>n.periodId===period.id).length===0?<p className="text-sm text-[#684f43]">No notes for this period.</p>:<ul className="flex flex-col gap-2">{f.notes.filter(n=>n.periodId===period.id).map(n=><li key={n.id} className="rounded-sm border border-[#e0d0b9] bg-[#fffaf1] px-3 py-2 text-sm"><div className="flex items-center gap-2"><span className="flex-1 text-xs text-[#755e50]">{fmt(fromDateStr(n.date),{month:'short',day:'numeric'})}</span><button className="text-[#684f43] hover:underline" onClick={()=>openModal('note',n)}><Icon name="Edit"/></button><button className="text-[#b85c5c] hover:underline" onClick={()=>del(()=>up(x=>({...x,notes:x.notes.filter(v=>v.id!==n.id)})),'Delete note?')}><Icon name="Trash"/></button></div><p className="mt-1 whitespace-pre-wrap text-[#5d453b]">{n.text}</p></li>)}</ul>}
+    </Section>
+
+    {/* 50-30-20 distribution */}
+    <Section id="rule" title="50-30-20 distribution" icon="Filter" actions={<button className="text-xs text-[#f1c38e] hover:underline" onClick={()=>openModal('rule',f.rule)}>Edit</button>}>
+      {(()=>{const slices=([['needs','Needs'],['wants','Wants'],['savings','Savings']] as const).map(([key,labelText])=>{const actual=key==='savings'?cur.actualSavings+(groupActual['savings']??0):(groupActual[key]??0);const pct=cur.actualIncome>0?Math.round(actual/cur.actualIncome*100):0;return {key,labelText,actual,pct,target:f.rule[key]}});const stops=slices.reduce((acc,s,i)=>{const prev=acc.offset;acc.offset+=s.pct;acc.parts.push(`${s.key==='needs'?'#7f2433':s.key==='wants'?'#d5a16c':'#9e6b7a'} ${prev}% ${acc.offset}%`);return acc},{offset:0,parts:[] as string[]});const gradient=`conic-gradient(${stops.parts.join(', ')})`;return <div className="flex flex-col items-center gap-3">
+        <div className="relative grid size-40 place-items-center rounded-full" style={{background:gradient}}>
+          <div className="grid size-24 place-items-center rounded-full bg-[#fbf5e9]"><span className="font-display text-lg text-[#412820]">{fmtMoney(cur.actualIncome,currency)}</span><span className="text-[10px] text-[#684f43]">income</span></div>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 text-xs">{slices.map(s=><div key={s.key} className="flex items-center gap-1"><span className="size-2.5 rounded-full" style={{backgroundColor:s.key==='needs'?'#7f2433':s.key==='wants'?'#d5a16c':'#9e6b7a'}}/><span className="text-[#412820]">{s.labelText} {s.pct}% (target {s.target}%)</span></div>)}</div>
+      </div>})()}
     </Section>
 
     <footer className="mt-2 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#9e6b7a]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#9e6b7a]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>

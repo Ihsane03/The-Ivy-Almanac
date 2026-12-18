@@ -272,7 +272,6 @@ export default function App(){
         <div className="mt-4 flex justify-end"><button className={control} onClick={()=>{resetEventForm();setEvDate(toDateStr(date));setEventModal(true);setDayModal(false)}}><Icon name="Plus"/> Add event</button></div>
       </div>
     </div>}
-    <footer className="mt-7 flex items-center gap-4 text-[#66023c]"><span className="h-px flex-1 bg-[#d6bfa3]"/><Sprig className="text-[#356b45]"/><span aria-hidden="true">❦</span><Sprig className="-scale-x-100 text-[#356b45]"/><span className="h-px flex-1 bg-[#d6bfa3]"/></footer>
       </section>
     </main>
     <nav aria-label="Planner navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around gap-1 border-t border-[#aa775b] bg-[#66023c] p-1 text-[#f9ecd4]">
